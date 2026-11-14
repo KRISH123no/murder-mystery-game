@@ -1,0 +1,188 @@
+# casefile
+
+[![CI](https://github.com/KRISH123no/casefile/actions/workflows/ci.yml/badge.svg)](https://github.com/KRISH123no/casefile/actions/workflows/ci.yml)
+
+**A new murder every morning, written by a program, with a proof that it has exactly one answer.**
+
+![a case open: five suspects' statements, the notebook grid, the house plan and the accusation box](assets/case.png)
+
+Play it: **https://krish123no.github.io/casefile/**
+
+You get three files. *Statements* is what each suspect says. *Logs* is what the house recorded —
+cameras and door cards. *Forensics* is what the body shows. One rule holds the whole thing up:
+
+> Innocent people never lie. The killer lies at least once.
+
+Find the killer, the room and the weapon. You accuse once.
+
+Nobody wrote these cases. There is no list of puzzles in the repository and no model is asked for
+one. Each case comes out of a seed, the seed comes out of the date, and before a case is shown it
+has been solved twice by two programs that do not share any logic. It is a static site: no server,
+no account, no network call after the page loads.
+
+## How a case is made
+
+Backwards. The generator first decides what really happened — who was in which room at every hour,
+who killed, where, when, with what. Then it writes down every true thing that could be said about
+that night: each camera sighting, each door-card entry, what every innocent person could honestly
+say, and the killer's alibi, which is false. That pool is usually sixty to a hundred clues.
+
+Then it hands over as few as it can. Clues are added in a seeded order until the solver says the
+only answer left is the true one, and then removed one at a time for as long as that stays so.
+What survives is rated for difficulty, and if the rating is not the one asked for, the seed is
+thrown away and the next one tried.
+
+A case that small is a thin thing to read — one log line, and it is the one that matters. So true
+clues are added back until the files look like files: a time of death, a second line from each
+suspect, a few sightings that lead nowhere. Each one is only kept if it changes nothing: not the
+answer, not the difficulty, and not the need for any clue that was already holding the answer up.
+Those extra clues are marked `flavour` in the data, and the tests hold the two kinds to opposite
+standards — take away any unmarked clue and the case breaks; take away any marked one and it does
+not.
+
+## Two solvers that have to agree
+
+**The exact one does not search.** I expected to write backtracking. Then the shape of the problem
+showed itself: once you fix who the killer is and when and where the murder happened, every
+remaining constraint is about *one person*. "I saw Tara in the kitchen at ten", from someone
+honest, pins the speaker and pins Tara, separately. Nothing ties two people's whole evenings
+together. So each suspect is checked alone, as a walk through the house hour by hour, and the only
+place two people meet is the killer's lie, which is a short list of "which one person would have
+had to be somewhere else". It is exact and it is polynomial, and a case takes it a few
+microseconds.
+
+I did not trust that argument on its own, so there is a third solver in the tests that does it the
+slow way — builds every night that could possibly have happened in a small house and asks of each
+whether the clues allow it. The fast one gives the same answers on 300 random clue sets with lies
+planted in them. Breaking the fast one on purpose, three different ways, fails that test every
+time.
+
+**The other one reasons like a player, and it is the one that explains.** It keeps a notebook of
+who could have been where and applies steps in three strengths:
+
+| Tier | What it takes | Example |
+|---|---|---|
+| 1 · easy | One statement against one piece of evidence | "I was in the garden with Arjun" — the camera has Arjun in the dining room |
+| 2 · medium | A chain | The cellar door log puts Harish in the kitchen an hour earlier, where Leela says she was alone |
+| 3 · hard | A supposition | Suppose Tara is innocent. Then she was in the conservatory at nine and the cellar at eleven, and there is no way to walk it |
+
+A case is rated by the weakest set of steps that cracks it. The steps it took, in order, are the
+"How it unravels" list you see after accusing — that list is not written for the case, it *is* the
+solve.
+
+With suppositions allowed, this second solver is as strong as the first. It has to be: the
+generator throws a case away if the two disagree. Over the run below they were asked 148,108 times
+and disagreed zero times.
+
+## Three things that were not obvious
+
+**More clues can mean more answers.** Normally a clue can only narrow things. But a statement is
+also something its speaker might have lied in, so giving a suspect a new line can make them a
+possible killer again — and a suspect who says nothing cannot be the killer at all. My first
+generator found this out by producing "minimal" cases in which the killer was simply the only
+person who had spoken. Every suspect now gets one line before anything else happens, and it never
+leaves.
+
+**"Still has one answer" is the wrong test for removing a clue.** Take away the killer's lie and
+the true answer can disappear while a wrong one becomes the only survivor. One answer, and it is
+the wrong one. Every check in the generator is "the answer is exactly the truth".
+
+**A camera line is a sighting, not a head-count.** Because clues are handed out sparingly, "the
+library camera has Kabir at ten" does not mean the library was otherwise empty. The game says so in
+the rules and under the log, because the natural reading is the other one and a player who takes it
+will be wrong through no fault of their own.
+
+## The numbers
+
+`npm run verify` generates 10,000 cases per difficulty and re-checks each one from scratch.
+
+| | Easy | Medium | Hard |
+|---|---:|---:|---:|
+| Cases with exactly one answer, the true one | 10,000 | 10,000 | 10,000 |
+| Rated at the tier asked for | 10,000 | 10,000 | 10,000 |
+| Seeds tried per case, average | 7.73 | 5.94 | 1.14 |
+| Seeds tried per case, worst | 78 | 55 | 5 |
+| Time per case, average | 1.4 ms | 5 ms | 5.3 ms |
+| Time per case, worst | 22 ms | 95 ms | 28 ms |
+| Clues in a case | 14.5 | 17.6 | 21.4 |
+| …of which the answer depends on | 4.6 | 7.2 | 7.3 |
+
+The seeds-per-case row is the one I would watch. A minimal case comes out *hard* most of the time —
+it takes real luck for a pared-down clue set to leave a direct contradiction lying around — so easy
+and medium throw away about six seeds in seven. At a millisecond each that costs nothing, but it is
+the number that would move first if the generator got worse. Times are from one laptop and are
+there for scale, not as a benchmark.
+
+## What the tests check
+
+```bash
+npm test
+```
+
+Over 1,000 seeds per difficulty: the answer is unique and true; every unmarked clue is needed and
+no marked one is; the same seed gives a deep-equal case; the rating matches the tier; no innocent
+statement is false, no evidence is false, and the killer has lied at least once. Then the solver
+on three hand-built cases — one unique, one ambiguous, one contradictory — and against brute force.
+
+## Where it departs from the plan
+
+I wrote a spec before writing code. Four things in it did not survive.
+
+- **The solver has no backtracking.** The spec asked for backtracking with propagation. The
+  per-person decomposition above is simpler and still exact.
+- **The alibi is not always a bare "I was in R".** It also comes as "I was in R with Kabir" or "I
+  was alone in R". A bare claim about a room with no camera cannot be caught by any single piece of
+  evidence, which made tier 1 nearly impossible to generate.
+- **A case does not start from nothing.** It starts from one line per suspect, for the reason under
+  "more clues can mean more answers".
+- **"Minimal" is tested as "breaks", not "gives more than one answer".** Removing the killer's lie
+  can give zero answers, or one wrong one.
+
+## What it does not do
+
+- **There is no Impossible tier.** The card is on the home screen and it is locked. It needs
+  innocents who lie about something else, which is a third rule and a different solver.
+- **One attempt is a promise, not a lock.** The answer is in the page's memory and your result is
+  in your own browser's storage. Clearing it gives you another go. For a daily puzzle I think that
+  is the right trade against having a server, but it is not enforcement.
+- **Hard explanations get long.** A tier 3 solve can run past twenty steps, each of them correct
+  and none of them skipped. It reads like a proof because it is one.
+- **The sentences are templates.** Three or four ways of saying each kind of thing. After a week
+  you will recognise them.
+- **The archive goes back to 1 January 2026, before the game existed.** Those dates have cases
+  because every date does; nobody played them on the day.
+- **Streaks and stats live in one browser.** A different device starts from zero.
+- **I have not tested it with a screen reader.** The notebook and the tabs are buttons with labels
+  and work from the keyboard, which is necessary and not the same thing.
+
+## Run it
+
+```bash
+npm install
+npm run dev                  # the game, on localhost
+npm test                     # the properties, over 3,000 cases
+npm run verify               # 10,000 cases per difficulty, a few minutes
+npm run case -- 42 hard      # print one case and its solution in the terminal
+```
+
+## Layout
+
+| Path | What is in it |
+|---|---|
+| `src/engine/solver.ts` | the exact solver |
+| `src/engine/difficulty.ts` | the reasoning solver, the tiers, and the explained solution |
+| `src/engine/generator.ts` | truth, pool, add, minimise, fill out |
+| `src/engine/setting.ts` | the house, the cast, the weapons — one per date, shared by all three tiers |
+| `src/engine/render.ts` | clues and deductions into sentences |
+| `src/engine/daily.ts` | date to seed, date to case number |
+| `src/data/` | names, rooms and doors, weapons, sentence templates |
+| `src/ui/` | the React app |
+| `scripts/verify.ts` | the bulk check behind the table above |
+| `tests/bruteforce.ts` | the slow solver the fast one is checked against |
+
+The engine imports nothing from the browser and nothing from React, so it runs in Node for the
+tests and the scripts. It never calls `Math.random`.
+
+## Licence
+
+MIT.
