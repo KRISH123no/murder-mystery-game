@@ -25,7 +25,7 @@ no account, no network call after the page loads.
 Backwards. The generator first decides what really happened — who was in which room at every hour,
 who killed, where, when, with what. Then it writes down every true thing that could be said about
 that night: each camera sighting, each door-card entry, what every innocent person could honestly
-say, and the killer's alibi, which is false. That pool is usually sixty to a hundred clues.
+say, and the killer's alibi, which is false. That pool is several times bigger than any case needs.
 
 Then it hands over as few as it can. Clues are added in a seeded order until the solver says the
 only answer left is the true one, and then removed one at a time for as long as that stays so.
@@ -71,8 +71,8 @@ A case is rated by the weakest set of steps that cracks it. The steps it took, i
 solve.
 
 With suppositions allowed, this second solver is as strong as the first. It has to be: the
-generator throws a case away if the two disagree. Over the run below they were asked 148,108 times
-and disagreed zero times.
+generator throws a case away if the two disagree. Over the run below it rated 139,476 clue sets
+the exact solver had already called unique, and closed every one of them with the same answer.
 
 ## Three things that were not obvious
 
