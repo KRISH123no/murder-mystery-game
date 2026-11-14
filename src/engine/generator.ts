@@ -1,0 +1,434 @@
+// Builds a case backwards: decide what really happened, write down everything
+// true that could be said about it, and then give the player only as much as
+// they need.
+//
+// Two things here are different from the obvious version, and both exist
+// because of one rule — the killer lies at least once.
+//
+// That rule makes clues non-monotonic. Usually another clue can only narrow
+// the answer. But a statement is also a thing its speaker might have lied in,
+// so handing a new suspect a line can make them a possible killer again. A
+// suspect who says nothing cannot be the killer at all. So every suspect is
+// given one line before anything else happens, and that line never leaves:
+// otherwise the "minimal" case would be one where the killer is simply the
+// only person who spoke.
+//
+// And "still has one answer" is not a safe test for removing a clue. Take away
+// the killer's lie and the true answer can vanish while a wrong one becomes
+// the only survivor. Every check here is therefore "the answer is exactly the
+// truth", never "there is exactly one answer".
+
+import { rate, type Deduction } from './difficulty';
+import {
+  holds,
+  isExactly,
+  isStatement,
+  TIER_OF,
+  type Clue,
+  type Difficulty,
+  type Evidence,
+  type Statement,
+  type Tier,
+  type Truth,
+  type World,
+} from './model';
+import { render, type Files } from './render';
+import { int, mulberry32, pick, shuffle, type Rng } from './rng';
+import { buildSetting, type Setting } from './setting';
+import { solve } from './solver';
+
+export type CaseClue = Clue & {
+  /** True when the case would still have exactly its one answer without this. */
+  flavour: boolean;
+};
+
+export interface Case {
+  /** The seed asked for. */
+  seed: number;
+  /** The seed that produced the case: `seed` plus the retries it took. */
+  usedSeed: number;
+  attempts: number;
+  difficulty: Difficulty;
+  setting: Setting;
+  clues: CaseClue[];
+  truth: Truth;
+  tier: Tier;
+  /** The reasoning that closes the case, as typed steps. */
+  deductions: Deduction[];
+  /** The case as the player reads it. */
+  files: Files;
+  /** The same reasoning, as sentences. */
+  explanation: string[];
+}
+
+export const MAX_ATTEMPTS = 400;
+
+/** How often a person stays put rather than walking through a door. */
+const STAY = 0.4;
+
+export type Rejection = 'ambiguous' | 'unreachable' | 'unrated' | 'tier';
+
+export interface Attempt {
+  case: Case | null;
+  rejection: Rejection | null;
+  /** The tier the case came out at, when it got as far as being rated. */
+  tier: Tier | null;
+}
+
+export function generateCase(
+  seed: number,
+  difficulty: Difficulty,
+  options: { settingSeed?: number } = {},
+): Case {
+  const settingSeed = options.settingSeed ?? seed;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const result = attemptCase((seed + attempt) >>> 0, difficulty, settingSeed);
+    if (result.case !== null) {
+      return { ...result.case, seed: seed >>> 0, attempts: attempt + 1 };
+    }
+  }
+  throw new Error(`no ${difficulty} case within ${MAX_ATTEMPTS} seeds of ${seed}`);
+}
+
+/** One seed, one try. Exposed so verify.ts can count why seeds are rejected. */
+export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSeed: number): Attempt {
+  const setting = buildSetting(settingSeed, difficulty);
+  const { world } = setting;
+  const rng = mulberry32(usedSeed);
+
+  const truth = buildTruth(rng, setting);
+  const pool = buildPool(rng, setting, truth);
+
+  // If even every true clue at once leaves a doubt, no subset will do better.
+  if (!isExactly(solve(world, [...pool.anchors, ...pool.statements, ...pool.evidence]), truth)) {
+    return { case: null, rejection: 'ambiguous', tier: null };
+  }
+
+  const wanted = TIER_OF[difficulty];
+  const ordered = order(rng, pool, wanted);
+
+  // Add until the answer is exactly the truth.
+  const chosen: Clue[] = pool.anchors.slice();
+  const anchored = chosen.length;
+  let closed = isExactly(solve(world, chosen), truth);
+  for (const clue of ordered) {
+    if (closed) break;
+    if (isStatement(clue) && spokenFor(chosen, clue)) continue;
+    chosen.push(clue);
+    closed = isExactly(solve(world, chosen), truth);
+  }
+  if (!closed) return { case: null, rejection: 'unreachable', tier: null };
+
+  // Take away whatever is not holding the answer up. One pass is not enough:
+  // dropping a statement can make an earlier clue removable, so repeat until a
+  // whole pass removes nothing. The last clue added is tried last.
+  for (let removed = true; removed; ) {
+    removed = false;
+    for (const clue of removalOrder(chosen.slice(anchored), wanted)) {
+      const without = chosen.filter((c) => c !== clue);
+      if (isExactly(solve(world, without), truth)) {
+        chosen.splice(chosen.indexOf(clue), 1);
+        removed = true;
+      }
+    }
+  }
+
+  const bare = rate(world, chosen);
+  if (bare === null) return { case: null, rejection: 'unrated', tier: null };
+  if (bare.tier !== wanted) return { case: null, rejection: 'tier', tier: bare.tier };
+
+  fillOut(rng, setting, truth, pool, chosen, wanted);
+  const rating = rate(world, chosen)!;
+
+  const clues: CaseClue[] = chosen.map((clue) => ({
+    ...clue,
+    flavour: isExactly(
+      solve(
+        world,
+        chosen.filter((c) => c !== clue),
+      ),
+      truth,
+    ),
+  }));
+
+  const text = render(setting, clues, truth, rating.steps, usedSeed);
+  return {
+    case: {
+      seed: usedSeed,
+      usedSeed,
+      attempts: 1,
+      difficulty,
+      setting,
+      clues,
+      truth,
+      tier: rating.tier,
+      deductions: rating.steps,
+      files: text.files,
+      explanation: text.explanation,
+    },
+    rejection: null,
+    tier: rating.tier,
+  };
+}
+
+// ---------------------------------------------------------------- the truth
+
+function buildTruth(rng: Rng, setting: Setting): Truth {
+  const { world } = setting;
+  const killer = int(rng, world.suspects);
+  // The murder happens somewhere with no camera and no door log. A killer who
+  // is filmed at the scene is not a puzzle.
+  const quiet: number[] = [];
+  setting.rooms.forEach((room, index) => {
+    if (!room.camera && !room.keycard) quiet.push(index);
+  });
+  const murderRoom = pick(rng, quiet);
+  const murderSlot = 1 + int(rng, world.slots - 1);
+  const weapon = int(rng, world.weapons);
+
+  const loc: number[][] = [];
+  for (let s = 0; s < world.suspects; s++) {
+    if (s === killer) {
+      loc.push(walkThrough(rng, world, murderSlot, murderRoom));
+      continue;
+    }
+    let path = walkThrough(rng, world, 0, int(rng, world.rooms));
+    while (path[murderSlot] === murderRoom) path = walkThrough(rng, world, 0, int(rng, world.rooms));
+    loc.push(path);
+  }
+  return { killer, murderRoom, murderSlot, weapon, loc };
+}
+
+/** A walk through the house that is in `room` at `slot`, grown both ways. */
+function walkThrough(rng: Rng, world: World, slot: number, room: number): number[] {
+  const path = new Array<number>(world.slots).fill(room);
+  const step = (from: number): number => {
+    if (rng() < STAY) return from;
+    const doors: number[] = [];
+    for (let r = 0; r < world.rooms; r++) if (world.adjacent[from]! & (1 << r)) doors.push(r);
+    return doors.length === 0 ? from : pick(rng, doors);
+  };
+  for (let t = slot + 1; t < world.slots; t++) path[t] = step(path[t - 1]!);
+  for (let t = slot - 1; t >= 0; t--) path[t] = step(path[t + 1]!);
+  return path;
+}
+
+// ----------------------------------------------------------------- the pool
+
+interface Pool {
+  /** One line per suspect, always in the case. The killer's is the alibi. */
+  anchors: Statement[];
+  statements: Statement[];
+  evidence: Evidence[];
+}
+
+/** Everything a person could truthfully say about one hour of their evening. */
+function truthful(world: World, truth: Truth, speaker: number, slot: number): Statement[] {
+  const room = truth.loc[speaker]![slot]!;
+  const out: Statement[] = [{ kind: 'selfLoc', speaker, room, slot }];
+  let company = false;
+  for (let other = 0; other < world.suspects; other++) {
+    if (other === speaker || truth.loc[other]![slot] !== room) continue;
+    out.push({ kind: 'sawOther', speaker, other, room, slot });
+    company = true;
+  }
+  if (!company) out.push({ kind: 'sawNobody', speaker, room, slot });
+  return out;
+}
+
+function buildPool(rng: Rng, setting: Setting, truth: Truth): Pool {
+  const { world } = setting;
+  const { killer, murderRoom, murderSlot } = truth;
+  const anchors: Statement[] = [];
+  const statements: Statement[] = [];
+
+  // The alibi. Always false, because it puts the killer anywhere but the
+  // murder room. It comes bare, with company, or with an empty room attached:
+  // the last two give hard evidence something more to catch.
+  const elsewhere: number[] = [];
+  for (let r = 0; r < world.rooms; r++) if (r !== murderRoom) elsewhere.push(r);
+  const claimed = pick(rng, elsewhere);
+  const form = rng();
+  let alibi: Statement = { kind: 'selfLoc', speaker: killer, room: claimed, slot: murderSlot };
+  if (form < 0.4) {
+    const others: number[] = [];
+    for (let s = 0; s < world.suspects; s++) if (s !== killer) others.push(s);
+    alibi = { kind: 'sawOther', speaker: killer, other: pick(rng, others), room: claimed, slot: murderSlot };
+  } else if (form < 0.65) {
+    alibi = { kind: 'sawNobody', speaker: killer, room: claimed, slot: murderSlot };
+  }
+
+  // Sometimes the killer covers the hour next to it as well.
+  let secondLie = -1;
+  if (rng() < 0.3) {
+    const beside = [murderSlot - 1, murderSlot + 1].filter((t) => t >= 0 && t < world.slots);
+    secondLie = pick(rng, beside);
+  }
+
+  for (let speaker = 0; speaker < world.suspects; speaker++) {
+    const said: Statement[] = [];
+    for (let slot = 0; slot < world.slots; slot++) {
+      if (speaker === killer && slot === murderSlot) continue;
+      if (speaker === killer && slot === secondLie) {
+        const wrong: number[] = [];
+        for (let r = 0; r < world.rooms; r++) if (r !== truth.loc[killer]![slot]) wrong.push(r);
+        said.push({ kind: 'selfLoc', speaker, room: pick(rng, wrong), slot });
+        continue;
+      }
+      said.push(...truthful(world, truth, speaker, slot));
+    }
+    if (speaker === killer) {
+      anchors.push(alibi);
+      statements.push(...said);
+    } else {
+      const anchor = pick(rng, said);
+      anchors.push(anchor);
+      statements.push(...said.filter((s) => s !== anchor));
+    }
+  }
+
+  const evidence: Evidence[] = [];
+  for (let s = 0; s < world.suspects; s++) {
+    for (let t = 0; t < world.slots; t++) {
+      const room = truth.loc[s]![t]!;
+      if (setting.rooms[room]!.camera) evidence.push({ kind: 'cctv', suspect: s, room, slot: t });
+      if (t > 0 && setting.rooms[room]!.keycard && truth.loc[s]![t - 1] !== room) {
+        evidence.push({ kind: 'keycard', suspect: s, room, slot: t });
+      }
+    }
+  }
+  // Stretches of the evening when a locked door was never opened.
+  setting.rooms.forEach((room, index) => {
+    if (!room.keycard) return;
+    let from = -1;
+    for (let t = 1; t <= world.slots; t++) {
+      let entered = t === world.slots;
+      for (let s = 0; s < world.suspects && !entered; s++) {
+        entered = truth.loc[s]![t] === index && truth.loc[s]![t - 1] !== index;
+      }
+      if (!entered && from < 0) from = t;
+      if (entered && from >= 0) {
+        evidence.push({ kind: 'noEntry', room: index, from, to: t - 1 });
+        from = -1;
+      }
+    }
+  });
+  evidence.push({ kind: 'scene', room: murderRoom });
+  evidence.push({ kind: 'deathWindow', from: murderSlot, to: murderSlot });
+  if (murderSlot > 0) evidence.push({ kind: 'deathWindow', from: murderSlot - 1, to: murderSlot });
+  if (murderSlot + 1 < world.slots) {
+    evidence.push({ kind: 'deathWindow', from: murderSlot, to: murderSlot + 1 });
+  }
+  evidence.push({ kind: 'wound', weaponClass: world.weaponClass[truth.weapon]! });
+  for (let w = 0; w < world.weapons; w++) {
+    if (w !== truth.weapon) evidence.push({ kind: 'trace', weapon: w });
+  }
+
+  // A pool that contains a false piece of hard evidence, or an innocent lie,
+  // would poison every case built from it. Cheap to check, so check.
+  for (const clue of evidence) {
+    if (!holds(clue, truth, world)) throw new Error(`false evidence in the pool: ${clue.kind}`);
+  }
+  for (const clue of [...anchors, ...statements]) {
+    if (clue.speaker !== killer && !holds(clue, truth, world)) {
+      throw new Error('an innocent statement in the pool is false');
+    }
+  }
+  return { anchors, statements, evidence };
+}
+
+// ------------------------------------------------------------- filling out
+
+/** How many lines of log a case of each tier should have to read through. */
+const LOG_LINES: Record<Tier, number> = { 1: 3, 2: 4, 3: 5 };
+const LINES_EACH = 2;
+
+/**
+ * A minimal case is a thin thing to read: one log line, and the one that
+ * matters. So once the answer is pinned down, true clues are added back until
+ * the files look like files — a time of death, a second line from each
+ * suspect, a few more sightings to sift.
+ *
+ * Each addition has to leave three things alone: the answer, the tier, and the
+ * need for every clue that was already load-bearing. An extra camera line that
+ * hands the player a shortcut, or makes a necessary clue redundant, is not
+ * added.
+ */
+function fillOut(
+  rng: Rng,
+  setting: Setting,
+  truth: Truth,
+  pool: Pool,
+  chosen: Clue[],
+  wanted: Tier,
+): void {
+  const { world } = setting;
+  const exact = (clues: readonly Clue[]) => isExactly(solve(world, clues), truth);
+  const core = chosen.filter((clue) => !exact(chosen.filter((c) => c !== clue)));
+
+  const add = (clue: Clue): boolean => {
+    const next = [...chosen, clue];
+    if (!exact(next)) return false;
+    for (const needed of core) {
+      if (exact(next.filter((c) => c !== needed))) return false;
+    }
+    if (rate(world, next)?.tier !== wanted) return false;
+    chosen.push(clue);
+    return true;
+  };
+
+  if (!chosen.some((clue) => clue.kind === 'deathWindow')) {
+    for (const clue of shuffle(rng, pool.evidence)) {
+      if (clue.kind === 'deathWindow' && add(clue)) break;
+    }
+  }
+
+  for (let speaker = 0; speaker < world.suspects; speaker++) {
+    const lines = () =>
+      chosen.filter((clue) => isStatement(clue) && clue.speaker === speaker).length;
+    for (const clue of shuffle(rng, pool.statements)) {
+      if (lines() >= LINES_EACH) break;
+      if (clue.speaker !== speaker || chosen.includes(clue) || spokenFor(chosen, clue)) continue;
+      add(clue);
+    }
+  }
+
+  const isLog = (clue: Clue) =>
+    clue.kind === 'cctv' || clue.kind === 'keycard' || clue.kind === 'noEntry';
+  for (const clue of shuffle(rng, pool.evidence)) {
+    if (chosen.filter(isLog).length >= LOG_LINES[wanted]) break;
+    if (isLog(clue) && !chosen.includes(clue)) add(clue);
+  }
+}
+
+/** A suspect gives one line about any one hour, not two versions of it. */
+function spokenFor(chosen: readonly Clue[], statement: Statement): boolean {
+  return chosen.some(
+    (clue) => isStatement(clue) && clue.speaker === statement.speaker && clue.slot === statement.slot,
+  );
+}
+
+// ------------------------------------------------------------------- order
+
+/**
+ * The order clues are offered in. Random within each kind, but the kinds are
+ * arranged to suit the tier being asked for: hard evidence first makes a case
+ * that turns on a camera, statements first makes one that turns on who to
+ * believe.
+ */
+function order(rng: Rng, pool: Pool, wanted: Tier): Clue[] {
+  const statements = shuffle(rng, pool.statements);
+  const evidence = shuffle(rng, pool.evidence);
+  if (wanted === 1) return [...evidence, ...statements];
+  if (wanted === 3) return [...statements, ...evidence];
+  return shuffle(rng, [...statements, ...evidence]);
+}
+
+/** Which clues to try removing first. The mirror image of `order`. */
+function removalOrder(clues: readonly Clue[], wanted: Tier): Clue[] {
+  const statements = clues.filter(isStatement).reverse();
+  const evidence = clues.filter((clue) => !isStatement(clue)).reverse();
+  if (wanted === 1) return [...statements, ...evidence];
+  if (wanted === 3) return [...evidence, ...statements];
+  return clues.slice().reverse();
+}

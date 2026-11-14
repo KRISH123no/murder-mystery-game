@@ -1,0 +1,51 @@
+{
+  "selfLoc": [
+    "At {time} I was in the {room}.",
+    "I was in the {room} at {time}.",
+    "{Time}? I was in the {room}."
+  ],
+  "sawOther": [
+    "I saw {other} in the {room} at {time}.",
+    "At {time} I was in the {room} with {other}.",
+    "{other} and I were both in the {room} at {time}."
+  ],
+  "sawNobody": [
+    "I was in the {room} at {time}. Nobody else was there.",
+    "At {time} I was alone in the {room}.",
+    "I had the {room} to myself at {time}."
+  ],
+  "cctv": [
+    "Camera, {room}: {name} on film.",
+    "Camera, {room}: {name} in frame."
+  ],
+  "keycard": [
+    "Door log, {room}: {name}'s card let {them} in.",
+    "Door log, {room}: opened with {name}'s card."
+  ],
+  "noEntry": [
+    "Door log, {room}: no card used.",
+    "Door log, {room}: the door stayed shut."
+  ],
+  "scene": [
+    "The body was found in the {room}, and that is where {victim} died."
+  ],
+  "deathWindowExact": [
+    "Time of death: {time}."
+  ],
+  "deathWindowRange": [
+    "Time of death: {from} or {to}. It cannot be put closer than that."
+  ],
+  "wound": [
+    "Cause of death: {wound}."
+  ],
+  "trace": [
+    "The {weapon} was found clean, {place}.",
+    "The {weapon} was {place}, clean and undisturbed."
+  ],
+  "brief": [
+    "{victim} was found dead in the {room} {night}. {count} people were in the house."
+  ],
+  "briefMoved": [
+    "{victim} was found dead {night}. The body had been moved, so the room is yours to work out. {count} people were in the house."
+  ]
+}

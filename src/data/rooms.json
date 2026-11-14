@@ -1,0 +1,28 @@
+{
+  "rooms": [
+    { "id": "hall", "name": "hall", "x": 1, "y": 1, "camera": true, "keycard": false },
+    { "id": "study", "name": "study", "x": 0, "y": 1, "camera": false, "keycard": false },
+    { "id": "library", "name": "library", "x": 1, "y": 0, "camera": true, "keycard": false },
+    { "id": "conservatory", "name": "conservatory", "x": 2, "y": 0, "camera": false, "keycard": true },
+    { "id": "garden", "name": "garden", "x": 3, "y": 0, "camera": false, "keycard": false },
+    { "id": "kitchen", "name": "kitchen", "x": 3, "y": 1, "camera": false, "keycard": false },
+    { "id": "dining", "name": "dining room", "x": 2, "y": 1, "camera": true, "keycard": false },
+    { "id": "drawing", "name": "drawing room", "x": 1, "y": 2, "camera": false, "keycard": false },
+    { "id": "veranda", "name": "veranda", "x": 2, "y": 2, "camera": true, "keycard": false },
+    { "id": "cellar", "name": "cellar", "x": 4, "y": 1, "camera": false, "keycard": true }
+  ],
+  "doors": [
+    ["hall", "study"],
+    ["hall", "library"],
+    ["hall", "dining"],
+    ["hall", "drawing"],
+    ["study", "library"],
+    ["library", "conservatory"],
+    ["conservatory", "garden"],
+    ["garden", "kitchen"],
+    ["kitchen", "dining"],
+    ["kitchen", "cellar"],
+    ["dining", "veranda"],
+    ["drawing", "veranda"]
+  ]
+}

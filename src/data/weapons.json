@@ -1,0 +1,19 @@
+{
+  "classes": [
+    { "id": "blunt", "wound": "a single blow from something heavy and blunt", "short": "something heavy and blunt" },
+    { "id": "sharp", "wound": "a narrow stab wound from a blade", "short": "a blade" },
+    { "id": "ligature", "wound": "marks on the neck left by a cord or a length of cloth", "short": "a cord or a length of cloth" }
+  ],
+  "weapons": [
+    { "name": "candlestick", "class": "blunt", "place": "on the mantelpiece" },
+    { "name": "bookend", "class": "blunt", "place": "on its shelf" },
+    { "name": "fire poker", "class": "blunt", "place": "in its stand by the fireplace" },
+    { "name": "paperweight", "class": "blunt", "place": "on the desk" },
+    { "name": "letter opener", "class": "sharp", "place": "in the desk drawer" },
+    { "name": "kitchen knife", "class": "sharp", "place": "in the knife block" },
+    { "name": "pruning knife", "class": "sharp", "place": "on its hook in the shed" },
+    { "name": "curtain cord", "class": "ligature", "place": "still tied back at the window" },
+    { "name": "silk scarf", "class": "ligature", "place": "folded on the hall stand" },
+    { "name": "dog lead", "class": "ligature", "place": "on its peg by the door" }
+  ]
+}
