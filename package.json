@@ -18,7 +18,8 @@
     "verify": "tsx scripts/verify.ts",
     "case": "tsx scripts/case.ts",
     "calendar": "tsx scripts/calendar.ts",
-    "shortcuts": "tsx scripts/shortcuts.ts"
+    "shortcuts": "tsx scripts/shortcuts.ts",
+    "precompute": "tsx scripts/precompute.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

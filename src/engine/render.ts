@@ -9,6 +9,8 @@ import { isStatement, type Statement, type Truth } from './model';
 import { hashString, mulberry32, pick, type Rng } from './rng';
 import { hourLabel, type Setting } from './setting';
 
+const STRENGTH = ['', 'a weak', 'a real', 'a strong'];
+
 export interface StatementFile {
   suspect: number;
   name: string;
@@ -243,7 +245,7 @@ function renderFiles(
 
   return {
     title: `The ${setting.victim.split(' ').slice(1).join(' ')} house`,
-    brief,
+    brief: `${brief} Every one of them had a reason to want ${setting.victim} gone.`,
     statements,
     logs: timed.map((entry) => entry.line),
     forensics,
@@ -444,6 +446,24 @@ function renderExplanation(
   }
   const explanation = nest(items, w);
   const depth = explanation.reduce((n, line) => n + 1 + line.working.length, 0);
+
+  // The story the logic does not need: whose reason turned out to matter, and
+  // whose did not.
+  const killer = setting.suspects[truth.killer]!;
+  let strongest = -1;
+  setting.suspects.forEach((suspect, s) => {
+    if (s !== truth.killer && (strongest === -1 || suspect.strength > setting.suspects[strongest]!.strength)) {
+      strongest = s;
+    }
+  });
+  const rival = strongest === -1 ? undefined : setting.suspects[strongest];
+  explanation.push({
+    text:
+      rival !== undefined && rival.strength > killer.strength
+        ? `${killer.name}'s reason was ${STRENGTH[killer.strength]} one: ${killer.motive}. ${rival.name}'s was stronger — ${rival.motive} — and ${rival.name} was in the next room when it happened. The motive was never going to name the killer.`
+        : `${killer.name}'s reason was ${STRENGTH[killer.strength]} one: ${killer.motive}. Others had reasons too; only the evidence could say which of them acted.`,
+    working: [],
+  });
   explanation.push({
     text: `${w.name(truth.killer)}, in ${w.room(truth.murderRoom)}, with the ${setting.weapons[truth.weapon]!.name}.`,
     working: [],

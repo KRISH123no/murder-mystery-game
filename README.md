@@ -92,6 +92,27 @@ With suppositions allowed, this second solver is as strong as the first. It has 
 generator throws a case away if the two disagree. Over the run below it rated 139,476 clue sets
 the exact solver had already called unique, and closed every one of them with the same answer.
 
+## Story from the papers, logic from this repo
+
+The murder-mystery papers this draws on — Mohr, Eger and Martens's
+[*Eliminating the Impossible*](https://ceur-ws.org/Vol-2282/EXAG_113.pdf) (EXAG 2018) and
+[*Mysterious Murder*](https://github.com/corinnaj/mysterious-murder) (IEEE CoG 2019) — are good at
+story: characters with reasons, who act on them and hide things. They do not prove that a case has
+one answer, grade its difficulty or explain it. This keeps their story and puts the proof under it.
+
+**Everyone has a motive, and it does not decide anything.** Each suspect is dealt a motive — weak,
+real or strong — with the house, before the killer is chosen. The innocent person with the strongest
+one is placed in the next room at the hour of the murder: close enough to look guilty. The
+explanation ends by saying whose reason mattered and whose did not. A test checks that accusing
+whoever has the strongest motive does no better than a blind guess.
+
+**On Impossible, someone innocent has a secret.** Something went missing that night, taken by one
+innocent person alone in one room at one hour. They lie about that hour — so a caught lie is no
+longer proof of murder until you know who the thief was. Both solvers carry the rule: the exact one
+tries every way of handing the secret out, and agrees with a brute-force check on 600 random cases,
+over a hundred of them with secrets; the reasoning one will not trust or accuse anyone over a
+statement about a secret hour until it can show who the thief was, and says how it knows.
+
 ## Three things that were not obvious
 
 **More clues can mean more answers.** Normally a clue can only narrow things. But a statement is
@@ -164,12 +185,11 @@ I wrote a spec before writing code. Four things in it did not survive.
 
 ## What it does not do
 
-- **Impossible is deep, not different.** It uses the same rules as Hard and asks for longer chains.
-  A version where innocent people lie to hide a secret of their own — the idea in Mohr, Eger and
-  Martens's [*Eliminating the Impossible*](https://ceur-ws.org/Vol-2282/EXAG_113.pdf) — needs a third
-  lying rule and a change to both solvers, and is not built.
-- **An Impossible case can take a second or two to find** on a slow phone, because it is searched
-  for. The page says "Building the case…" while it works.
+- **The precomputed table has to be rebuilt when the generator changes.** Hard and Impossible
+  cases are searched for, so each date's answer to the search is worked out ahead of time and
+  shipped with the site. If the generator changes, `npm run precompute` must be run again; a test
+  fails until it is. Dates past the end of the table still work, but are searched for on the
+  player's phone, which can take several seconds on Impossible.
 - **One attempt is a promise, not a lock.** The answer is in the page's memory and your result is
   in your own browser's storage. Clearing it gives you another go. For a daily puzzle I think that
   is the right trade against having a server, but it is not enforcement.

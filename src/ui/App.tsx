@@ -61,7 +61,7 @@ export function App() {
       <header className="masthead">
         <a className="brand" href="#/">
           <Folder />
-          <span>Casefile</span>
+          <span>Murder Mystery</span>
         </a>
         <nav>
           <a href="#/how" aria-current={route.page === 'how' ? 'page' : undefined}>How to play</a>

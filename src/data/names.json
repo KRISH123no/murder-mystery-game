@@ -1,57 +1,329 @@
 {
   "suspects": [
-    { "name": "Meera", "pronoun": "she" },
-    { "name": "Kabir", "pronoun": "he" },
-    { "name": "Arjun", "pronoun": "he" },
-    { "name": "Tara", "pronoun": "she" },
-    { "name": "Vikram", "pronoun": "he" },
-    { "name": "Anjali", "pronoun": "she" },
-    { "name": "Rohan", "pronoun": "he" },
-    { "name": "Leela", "pronoun": "she" },
-    { "name": "Dev", "pronoun": "he" },
-    { "name": "Nandini", "pronoun": "she" },
-    { "name": "Imran", "pronoun": "he" },
-    { "name": "Shalini", "pronoun": "she" },
-    { "name": "Farhan", "pronoun": "he" },
-    { "name": "Gauri", "pronoun": "she" },
-    { "name": "Joseph", "pronoun": "he" },
-    { "name": "Zoya", "pronoun": "she" },
-    { "name": "Harish", "pronoun": "he" },
-    { "name": "Padma", "pronoun": "she" }
+    {
+      "name": "Meera",
+      "pronoun": "she"
+    },
+    {
+      "name": "Kabir",
+      "pronoun": "he"
+    },
+    {
+      "name": "Arjun",
+      "pronoun": "he"
+    },
+    {
+      "name": "Tara",
+      "pronoun": "she"
+    },
+    {
+      "name": "Vikram",
+      "pronoun": "he"
+    },
+    {
+      "name": "Anjali",
+      "pronoun": "she"
+    },
+    {
+      "name": "Rohan",
+      "pronoun": "he"
+    },
+    {
+      "name": "Leela",
+      "pronoun": "she"
+    },
+    {
+      "name": "Dev",
+      "pronoun": "he"
+    },
+    {
+      "name": "Nandini",
+      "pronoun": "she"
+    },
+    {
+      "name": "Imran",
+      "pronoun": "he"
+    },
+    {
+      "name": "Shalini",
+      "pronoun": "she"
+    },
+    {
+      "name": "Farhan",
+      "pronoun": "he"
+    },
+    {
+      "name": "Gauri",
+      "pronoun": "she"
+    },
+    {
+      "name": "Joseph",
+      "pronoun": "he"
+    },
+    {
+      "name": "Zoya",
+      "pronoun": "she"
+    },
+    {
+      "name": "Harish",
+      "pronoun": "he"
+    },
+    {
+      "name": "Padma",
+      "pronoun": "she"
+    }
   ],
   "roles": [
-    { "role": "niece", "pronoun": "she", "motives": ["owed money", "cut out of the will"] },
-    { "role": "nephew", "pronoun": "he", "motives": ["owed money", "next in line for the house"] },
-    { "role": "gardener", "motives": ["dismissed last month", "caught selling cuttings"] },
-    { "role": "cook", "motives": ["wages held back", "blamed for a theft"] },
-    { "role": "secretary", "motives": ["knew about the second ledger", "passed over for years"] },
-    { "role": "business partner", "motives": ["a deal gone sour", "being bought out cheaply"] },
-    { "role": "family doctor", "motives": ["a prescription that should not exist", "an old debt"] },
-    { "role": "driver", "motives": ["accused of the dent in the car", "promised a loan that never came"] },
-    { "role": "old friend", "motives": ["a grudge from college", "lent money, never repaid"] },
-    { "role": "lawyer", "motives": ["a will redrafted last week", "fees unpaid for a year"] },
-    { "role": "tutor", "motives": ["a reference refused", "overheard an argument"] },
-    { "role": "neighbour", "motives": ["the boundary wall dispute", "the dog that went missing"] },
-    { "role": "art dealer", "motives": ["a painting that was a copy", "commission withheld"] },
-    { "role": "housekeeper", "motives": ["thirty years and no pension", "the missing silver"] }
+    {
+      "role": "niece",
+      "pronoun": "she",
+      "motives": [
+        {
+          "text": "owed money",
+          "strength": 2
+        },
+        {
+          "text": "cut out of the will",
+          "strength": 3
+        }
+      ]
+    },
+    {
+      "role": "nephew",
+      "pronoun": "he",
+      "motives": [
+        {
+          "text": "owed money",
+          "strength": 2
+        },
+        {
+          "text": "next in line for the house",
+          "strength": 3
+        }
+      ]
+    },
+    {
+      "role": "gardener",
+      "motives": [
+        {
+          "text": "dismissed last month",
+          "strength": 2
+        },
+        {
+          "text": "caught selling cuttings",
+          "strength": 1
+        }
+      ]
+    },
+    {
+      "role": "cook",
+      "motives": [
+        {
+          "text": "wages held back",
+          "strength": 2
+        },
+        {
+          "text": "blamed for a theft",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "secretary",
+      "motives": [
+        {
+          "text": "knew about the second ledger",
+          "strength": 3
+        },
+        {
+          "text": "passed over for years",
+          "strength": 1
+        }
+      ]
+    },
+    {
+      "role": "business partner",
+      "motives": [
+        {
+          "text": "a deal gone sour",
+          "strength": 2
+        },
+        {
+          "text": "being bought out cheaply",
+          "strength": 3
+        }
+      ]
+    },
+    {
+      "role": "family doctor",
+      "motives": [
+        {
+          "text": "a prescription that should not exist",
+          "strength": 3
+        },
+        {
+          "text": "an old debt",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "driver",
+      "motives": [
+        {
+          "text": "accused of the dent in the car",
+          "strength": 1
+        },
+        {
+          "text": "promised a loan that never came",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "old friend",
+      "motives": [
+        {
+          "text": "a grudge from college",
+          "strength": 1
+        },
+        {
+          "text": "lent money, never repaid",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "lawyer",
+      "motives": [
+        {
+          "text": "a will redrafted last week",
+          "strength": 3
+        },
+        {
+          "text": "fees unpaid for a year",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "tutor",
+      "motives": [
+        {
+          "text": "a reference refused",
+          "strength": 1
+        },
+        {
+          "text": "overheard an argument",
+          "strength": 1
+        }
+      ]
+    },
+    {
+      "role": "neighbour",
+      "motives": [
+        {
+          "text": "the boundary wall dispute",
+          "strength": 1
+        },
+        {
+          "text": "the dog that went missing",
+          "strength": 1
+        }
+      ]
+    },
+    {
+      "role": "art dealer",
+      "motives": [
+        {
+          "text": "a painting that was a copy",
+          "strength": 3
+        },
+        {
+          "text": "commission withheld",
+          "strength": 2
+        }
+      ]
+    },
+    {
+      "role": "housekeeper",
+      "motives": [
+        {
+          "text": "thirty years and no pension",
+          "strength": 2
+        },
+        {
+          "text": "the missing silver",
+          "strength": 2
+        }
+      ]
+    }
   ],
   "victims": [
-    { "title": "Mr.", "surname": "Rao" },
-    { "title": "Mrs.", "surname": "Mehta" },
-    { "title": "Mr.", "surname": "Kapoor" },
-    { "title": "Dr.", "surname": "Sen" },
-    { "title": "Mrs.", "surname": "Iyer" },
-    { "title": "Mr.", "surname": "D'Souza" },
-    { "title": "Mrs.", "surname": "Bose" },
-    { "title": "Mr.", "surname": "Chaudhary" },
-    { "title": "Dr.", "surname": "Nair" },
-    { "title": "Mrs.", "surname": "Malhotra" },
-    { "title": "Mr.", "surname": "Fernandes" },
-    { "title": "Mrs.", "surname": "Thakur" },
-    { "title": "Mr.", "surname": "Banerjee" },
-    { "title": "Dr.", "surname": "Qureshi" },
-    { "title": "Mrs.", "surname": "Pillai" },
-    { "title": "Mr.", "surname": "Shekhawat" }
+    {
+      "title": "Mr.",
+      "surname": "Rao"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Mehta"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Kapoor"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Sen"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Iyer"
+    },
+    {
+      "title": "Mr.",
+      "surname": "D'Souza"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Bose"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Chaudhary"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Nair"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Malhotra"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Fernandes"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Thakur"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Banerjee"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Qureshi"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Pillai"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Shekhawat"
+    }
   ],
   "nights": [
     "on a stormy night",

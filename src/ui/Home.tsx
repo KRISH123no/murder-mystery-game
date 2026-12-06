@@ -1,4 +1,4 @@
-import { caseNumber, todayUTC } from '../engine/daily';
+import { caseNumber, today as todayIST } from '../engine/daily';
 import { DIFFICULTIES } from '../engine/model';
 import { getCase } from './cases';
 import { ABOUT, clock, days, LABEL, longDate } from './format';
@@ -6,7 +6,7 @@ import { getProgress, hardSolved, IMPOSSIBLE_AFTER, impossibleOpen, streak, tota
 
 export function Home() {
   useSaved();
-  const today = todayUTC();
+  const today = todayIST();
   const number = caseNumber(today);
   const title = getCase(today, 'easy').files.title;
   const sum = totals();

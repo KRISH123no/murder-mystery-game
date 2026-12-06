@@ -19,6 +19,18 @@ function said(c: Case): number[][] {
 
 export const SHORTCUTS: Shortcut[] = [
   {
+    // Motives are dealt before the killer is chosen, and the strongest
+    // innocent one is put next door at the murder hour. This must stay level
+    // with a blind guess, or the motive is a giveaway.
+    name: 'has the strongest motive',
+    pick: (c) => {
+      const strengths = c.setting.suspects.map((suspect) => suspect.strength);
+      const top = Math.max(...strengths);
+      const out = strengths.flatMap((n, s) => (n === top ? [s] : []));
+      return out.length < strengths.length ? out : null;
+    },
+  },
+  {
     name: 'says the fewest things',
     pick: (c) => {
       const counts = said(c).map((slots) => slots.length);

@@ -18,7 +18,7 @@ export class Fallback extends Component<{ children: ReactNode }, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     // Kept in the console for anyone debugging; nothing is sent anywhere.
-    console.error('Casefile could not draw this page', error, info.componentStack);
+    console.error('Murder Mystery could not draw this page', error, info.componentStack);
   }
 
   private reset = (): void => {

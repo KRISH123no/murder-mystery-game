@@ -16,6 +16,8 @@ export interface Suspect {
   pronoun: 'he' | 'she';
   role: string;
   motive: string;
+  /** How strong a reason it is, 1 to 3. It never decides who did it. */
+  strength: number;
 }
 
 export interface Room {
@@ -109,7 +111,9 @@ export function buildSetting(settingSeed: number, difficulty: Difficulty): Setti
       name: person.name,
       pronoun: person.pronoun as 'he' | 'she',
       role: role.role,
-      motive: role.motives[int(rng, role.motives.length)]!,
+      ...(({ text, strength }) => ({ motive: text, strength }))(
+        role.motives[int(rng, role.motives.length)]!,
+      ),
     };
   });
 

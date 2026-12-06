@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { caseNumber, dateOfCase, todayUTC } from '../engine/daily';
+import { caseNumber, dateOfCase, today as todayIST } from '../engine/daily';
 import type { Case } from '../engine/generator';
 import { DIFFICULTIES, type Answer, type Difficulty } from '../engine/model';
 import { getCase } from './cases';
@@ -22,7 +22,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function CasePage({ number, difficulty }: { number: number; difficulty: Difficulty }) {
   useSaved();
-  const today = todayUTC();
+  const today = todayIST();
   const date = number >= 1 ? dateOfCase(number) : '';
   if (number < 1 || date > today) {
     return (
@@ -111,7 +111,7 @@ function Investigation({
       status,
       elapsed: live.current.elapsed,
       notebook: live.current.notebook,
-      ...(accused === undefined ? {} : { accused, playedOn: todayUTC() }),
+      ...(accused === undefined ? {} : { accused, playedOn: todayIST() }),
     });
   };
 
@@ -313,17 +313,21 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
     window.scrollTo(0, 0);
   }, []);
   const solved = progress.status === 'solved';
-  const today = todayUTC();
+  const today = todayIST();
   const isToday = progress.date === today;
   const run = streak(today);
 
   const steps = file.explanation.slice(0, -1);
   const answer = file.explanation[file.explanation.length - 1]!.text;
 
+  // The link is what brings the next player in, so it goes on every result.
+  // It is read from the page itself, so it follows the site to a new address.
+  const link = `${window.location.origin}${window.location.pathname}`;
   const share =
-    `Casefile No. ${number} · ${LABEL[difficulty]}\n` +
+    `Murder Mystery No. ${number} · ${LABEL[difficulty]} · ${file.depth} steps\n` +
     (solved ? `Solved in ${clock(progress.elapsed)}` : 'Wrong accusation') +
-    (isToday && progress.playedOn === today ? ` · streak ${run}` : '');
+    (isToday && progress.playedOn === today ? ` · streak ${run}` : '') +
+    `\n${link}`;
 
   const copy = async () => {
     try {

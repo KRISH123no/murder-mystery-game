@@ -211,7 +211,26 @@ function buildTruth(rng: Rng, setting: Setting): Truth {
     while (path[murderSlot] === murderRoom) path = walkThrough(rng, world, 0, int(rng, world.rooms));
     loc.push(path);
   }
+
+  // The red herring. Motives are dealt with the house, before the killer is
+  // chosen, so they say nothing about who did it. To make that bite, the
+  // innocent person with the strongest reason is put in the next room at the
+  // hour of the murder: close enough to look guilty, and not.
+  const herring = redHerring(setting, killer);
+  const doors: number[] = [];
+  for (let r = 0; r < world.rooms; r++) if (world.adjacent[murderRoom]! & (1 << r)) doors.push(r);
+  if (herring !== -1 && doors.length > 0) loc[herring] = walkThrough(rng, world, murderSlot, pick(rng, doors));
   return { killer, murderRoom, murderSlot, weapon, loc };
+}
+
+/** The innocent suspect with the strongest motive; the first of them on a tie. */
+export function redHerring(setting: Setting, killer: number): number {
+  let best = -1;
+  setting.suspects.forEach((suspect, s) => {
+    if (s === killer) return;
+    if (best === -1 || suspect.strength > setting.suspects[best]!.strength) best = s;
+  });
+  return best;
 }
 
 /** A walk through the house that is in `room` at `slot`, grown both ways. */

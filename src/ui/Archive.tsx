@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { caseNumber, EPOCH, todayUTC } from '../engine/daily';
+import { caseNumber, EPOCH, today as todayIST } from '../engine/daily';
 import { DIFFICULTIES } from '../engine/model';
 import { getCase } from './cases';
 import { clock, LABEL, longDate, MONTHS } from './format';
@@ -9,7 +9,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 export function Archive({ month }: { month: string | null }) {
   useSaved();
-  const today = todayUTC();
+  const today = todayIST();
   const shown = month ?? today.slice(0, 7);
   const year = Number(shown.slice(0, 4));
   const monthIndex = Number(shown.slice(5, 7)) - 1;

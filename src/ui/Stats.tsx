@@ -1,4 +1,4 @@
-import { todayUTC } from '../engine/daily';
+import { today as todayIST } from '../engine/daily';
 import { DIFFICULTIES } from '../engine/model';
 import { clock, days, LABEL } from './format';
 import { streak, totals, useSaved } from './store';
@@ -13,7 +13,7 @@ export function Stats() {
       <section className="figures">
         <div className="card figure">
           <span className="label">Streak</span>
-          <span className="value">{days(streak(todayUTC()))}</span>
+          <span className="value">{days(streak(todayIST()))}</span>
         </div>
         <div className="card figure">
           <span className="label">Cases closed</span>
