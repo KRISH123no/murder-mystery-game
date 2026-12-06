@@ -1,12 +1,12 @@
-# casefile
+# murder-mystery-game
 
-[![CI](https://github.com/KRISH123no/casefile/actions/workflows/ci.yml/badge.svg)](https://github.com/KRISH123no/casefile/actions/workflows/ci.yml)
+[![CI](https://github.com/KRISH123no/murder-mystery-game/actions/workflows/ci.yml/badge.svg)](https://github.com/KRISH123no/murder-mystery-game/actions/workflows/ci.yml)
 
 **A new murder every morning, written by a program, with a proof that it has exactly one answer.**
 
 ![a case open: five suspects' statements, the notebook grid, the house plan and the accusation box](assets/case.png)
 
-Play it: **https://krish123no.github.io/casefile/**
+Play it: **https://krish123no.github.io/murder-mystery-game/**
 
 You get three files. *Statements* is what each suspect says. *Logs* is what the house recorded —
 cameras and door cards. *Forensics* is what the body shows. One rule holds the whole thing up:
