@@ -23,5 +23,9 @@ for (const [a, b] of c.setting.doors) {
   console.log(`  ${c.setting.rooms[a]!.name} — ${c.setting.rooms[b]!.name}`);
 }
 console.log('\nHOW IT UNRAVELS');
-c.explanation.forEach((line, i) => console.log(`  ${i + 1}. ${line}`));
+c.explanation.forEach((line, i) => {
+  console.log(`  ${i + 1}. ${line.text}`);
+  for (const step of line.working) console.log(`       · ${step}`);
+});
+console.log(`\n${c.depth} steps of reasoning.`);
 console.log(`\n${c.clues.filter((x) => x.flavour).length} of ${c.clues.length} clues are flavour.`);

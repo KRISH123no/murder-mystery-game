@@ -24,7 +24,7 @@ describe('the daily case', () => {
   it('gives each tier its own seed and the same house', () => {
     const date = '2026-11-14';
     const seeds = DIFFICULTIES.map((d) => dailySeed(date, d));
-    expect(new Set(seeds).size).toBe(3);
+    expect(new Set(seeds).size).toBe(DIFFICULTIES.length);
     const cases = DIFFICULTIES.map((d) => dailyCase(date, d));
     expect(new Set(cases.map((c) => c.files.title)).size).toBe(1);
     expect(dailyCase(date, 'medium')).toEqual(cases[1]);

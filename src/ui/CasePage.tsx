@@ -7,7 +7,16 @@ import { clock, LABEL, longDate } from './format';
 import { HousePlan } from './HousePlan';
 import { Rules } from './HowToPlay';
 import { NotebookGrid } from './NotebookGrid';
-import { emptyNotebook, getProgress, putProgress, streak, useSaved, type Progress } from './store';
+import {
+  emptyNotebook,
+  getProgress,
+  IMPOSSIBLE_AFTER,
+  impossibleOpen,
+  putProgress,
+  streak,
+  useSaved,
+  type Progress,
+} from './store';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -28,7 +37,40 @@ export function CasePage({ number, difficulty }: { number: number; difficulty: D
       </main>
     );
   }
-  const file = getCase(date, difficulty);
+  if (difficulty === 'impossible' && !impossibleOpen()) {
+    return (
+      <main className="prose">
+        <h1>Impossible is not open yet</h1>
+        <p>
+          Impossible cases take fifty or more steps of reasoning. Solve {IMPOSSIBLE_AFTER} hard cases
+          first and it opens.
+        </p>
+        <p>
+          <a className="button" href="#/">Back to today</a>
+        </p>
+      </main>
+    );
+  }
+  return <Built key={`${date}:${difficulty}`} date={date} number={number} difficulty={difficulty} />;
+}
+
+/**
+ * A deep case can take a second or more to find on a slow phone, so the page
+ * says so first and builds the case after it has drawn.
+ */
+function Built({ date, number, difficulty }: { date: string; number: number; difficulty: Difficulty }) {
+  const [file, setFile] = useState<Case | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setFile(getCase(date, difficulty)), 30);
+    return () => window.clearTimeout(timer);
+  }, [date, difficulty]);
+  if (file === null) {
+    return (
+      <main className="prose">
+        <p className="building">Building the case…</p>
+      </main>
+    );
+  }
   const progress = getProgress(date, difficulty);
   if (progress !== undefined && progress.status !== 'open') {
     return <Result file={file} progress={progress} number={number} />;
@@ -272,7 +314,7 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
   const run = streak(today);
 
   const steps = file.explanation.slice(0, -1);
-  const answer = file.explanation[file.explanation.length - 1]!;
+  const answer = file.explanation[file.explanation.length - 1]!.text;
 
   const share =
     `Casefile No. ${number} · ${LABEL[difficulty]}\n` +
@@ -314,9 +356,22 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
 
       <section className="card">
         <h2>How it unravels</h2>
+        <p className="note left">A {file.depth}-step case.</p>
         <ol className="unravel">
           {steps.map((line, index) => (
-            <li key={index}>{line}</li>
+            <li key={index}>
+              {line.text}
+              {line.working.length > 0 && (
+                <details className="working">
+                  <summary>Show the working ({line.working.length} steps)</summary>
+                  <ol>
+                    {line.working.map((step, i) => (
+                      <li key={i}>{step}</li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </li>
           ))}
         </ol>
       </section>

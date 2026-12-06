@@ -66,9 +66,27 @@ who could have been where and applies steps in three strengths:
 | 2 · medium | A chain | The cellar door log puts Harish in the kitchen an hour earlier, where Leela says she was alone |
 | 3 · hard | A supposition | Suppose Tara is innocent. Then she was in the conservatory at nine and the cellar at eleven, and there is no way to walk it |
 
-A case is rated by the weakest set of steps that cracks it. The steps it took, in order, are the
-"How it unravels" list you see after accusing — that list is not written for the case, it *is* the
-solve.
+A case is rated by the weakest set of steps that cracks it, and then by how far that reasoning
+has to go. Hard and Impossible both need suppositions; what separates them is depth:
+
+| Level | Reasoning | Steps, counting the working |
+|---|---|---|
+| Easy | one direct catch | about 5 |
+| Medium | a chain | about 11 |
+| Hard | suppositions | 25 to 45 |
+| Impossible | suppositions, followed a long way | 50 to 90 |
+
+Long chains are rare — about one hard case in eighty needs fifty steps — so for Hard and Impossible
+the generator keeps trying seeds until the explanation lands in range. Impossible opens after a
+player has solved three hard cases, so nobody's first case is a sixty-step one.
+
+The steps it took are the "How it unravels" list you see after accusing — that list is not written
+for the case, it *is* the solve. Two ideas from Bogaerts, Gamba and Guns's work on explaining logic
+puzzles ([*Artificial Intelligence*, 2021](https://arxiv.org/abs/2006.06343)) shape it. The engine
+takes the cheapest kind of step first and, when it has to suppose something, keeps the supposition
+whose chain is shortest. And each supposition is told as one line — "Could Leela have done it? Each
+of the four hours open to her leads to a contradiction" — with its working folded underneath, the
+paper's nested explanations. An Impossible case of 54 steps reads as about thirty lines.
 
 With suppositions allowed, this second solver is as strong as the first. It has to be: the
 generator throws a case away if the two disagree. Over the run below it rated 139,476 clue sets
@@ -146,13 +164,17 @@ I wrote a spec before writing code. Four things in it did not survive.
 
 ## What it does not do
 
-- **There is no Impossible tier.** The card is on the home screen and it is locked. It needs
-  innocents who lie about something else, which is a third rule and a different solver.
+- **Impossible is deep, not different.** It uses the same rules as Hard and asks for longer chains.
+  A version where innocent people lie to hide a secret of their own — the idea in Mohr, Eger and
+  Martens's [*Eliminating the Impossible*](https://ceur-ws.org/Vol-2282/EXAG_113.pdf) — needs a third
+  lying rule and a change to both solvers, and is not built.
+- **An Impossible case can take a second or two to find** on a slow phone, because it is searched
+  for. The page says "Building the case…" while it works.
 - **One attempt is a promise, not a lock.** The answer is in the page's memory and your result is
   in your own browser's storage. Clearing it gives you another go. For a daily puzzle I think that
   is the right trade against having a server, but it is not enforcement.
-- **Hard explanations get long.** A tier 3 solve can run past twenty steps, each of them correct
-  and none of them skipped. It reads like a proof because it is one.
+- **Explanations are long on purpose at the top.** Folding the suppositions keeps them readable,
+  but an Impossible explanation is still a proof, and reads like one.
 - **The sentences are templates.** Three or four ways of saying each kind of thing. After a week
   you will recognise them.
 - **The archive goes back to 1 January 2026, before the game existed.** Those dates have cases

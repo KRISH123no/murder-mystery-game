@@ -10,13 +10,14 @@ import { attemptCase, MAX_ATTEMPTS, type Case, type Rejection } from '../src/eng
 import { DIFFICULTIES, isExactly, TIER_OF, type Difficulty } from '../src/engine/model';
 import { solve } from '../src/engine/solver';
 
-const count = Number(process.argv[2] ?? 10_000);
+const base = Number(process.argv[2] ?? 10_000);
 let failed = false;
 
 for (const difficulty of DIFFICULTIES) {
   const report = run(difficulty);
   const pct = (n: number, of: number) => `${((100 * n) / of).toFixed(1).replace(/\.0$/, '')}%`;
   console.log(`\n${difficulty}`);
+  const count = report.cases;
   console.log(`  cases             ${count}`);
   console.log(`  valid             ${report.valid} (${pct(report.valid, count)})`);
   console.log(`  never found       ${report.gaveUp}`);
@@ -24,7 +25,7 @@ for (const difficulty of DIFFICULTIES) {
     `  seeds tried       ${report.attempts} — ${(report.attempts / count).toFixed(2)} per case, worst ${report.worstAttempts}`,
   );
   console.log(
-    `  rejected          wrong tier ${report.rejected.tier}, ambiguous ${report.rejected.ambiguous}, ` +
+    `  rejected          wrong tier ${report.rejected.tier}, too shallow or deep ${report.rejected.depth}, ambiguous ${report.rejected.ambiguous}, ` +
       `unreachable ${report.rejected.unreachable}, unrated ${report.rejected.unrated}`,
   );
   console.log(
@@ -36,7 +37,7 @@ for (const difficulty of DIFFICULTIES) {
   console.log(
     `  clues per case    ${(report.clues / count).toFixed(1)}, of which ${(report.core / count).toFixed(1)} are load-bearing`,
   );
-  if (report.valid !== count || report.gaveUp > 0 || report.rejected.unrated > 0) failed = true;
+  if (report.valid !== report.cases || report.gaveUp > 0 || report.rejected.unrated > 0) failed = true;
 }
 
 if (failed) {
@@ -46,6 +47,7 @@ if (failed) {
 console.log('\nEvery case has exactly one answer, the right one, at the tier asked for.');
 
 interface Report {
+  cases: number;
   valid: number;
   gaveUp: number;
   attempts: number;
@@ -59,12 +61,14 @@ interface Report {
 }
 
 function run(difficulty: Difficulty): Report {
+  const count = difficulty === 'impossible' ? Math.max(1, Math.floor(base / 20)) : base;
   const report: Report = {
+    cases: count,
     valid: 0,
     gaveUp: 0,
     attempts: 0,
     worstAttempts: 0,
-    rejected: { tier: 0, ambiguous: 0, unreachable: 0, unrated: 0 },
+    rejected: { tier: 0, ambiguous: 0, unreachable: 0, unrated: 0, depth: 0 },
     tiers: { 1: 0, 2: 0, 3: 0 },
     meanMs: 0,
     worstMs: 0,

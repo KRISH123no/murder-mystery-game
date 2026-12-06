@@ -20,6 +20,7 @@
 
 import { rate, type Deduction } from './difficulty';
 import {
+  DEPTH,
   holds,
   isExactly,
   isStatement,
@@ -32,7 +33,7 @@ import {
   type Truth,
   type World,
 } from './model';
-import { render, type Files } from './render';
+import { render, type Files, type Line } from './render';
 import { int, mulberry32, pick, shuffle, type Rng } from './rng';
 import { buildSetting, type Setting } from './setting';
 import { solve } from './solver';
@@ -57,16 +58,19 @@ export interface Case {
   deductions: Deduction[];
   /** The case as the player reads it. */
   files: Files;
-  /** The same reasoning, as sentences. */
-  explanation: string[];
+  /** The same reasoning, as lines the player reads, each with its working. */
+  explanation: Line[];
+  /** Steps of reasoning in the explanation, counting the working. */
+  depth: number;
 }
 
-export const MAX_ATTEMPTS = 400;
+// Impossible keeps about one hard case in eighty, so it needs the room.
+export const MAX_ATTEMPTS = 4000;
 
 /** How often a person stays put rather than walking through a door. */
 const STAY = 0.4;
 
-export type Rejection = 'ambiguous' | 'unreachable' | 'unrated' | 'tier';
+export type Rejection = 'ambiguous' | 'unreachable' | 'unrated' | 'tier' | 'depth';
 
 export interface Attempt {
   case: Case | null;
@@ -138,7 +142,12 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
   if (bare.tier !== wanted) return { case: null, rejection: 'tier', tier: bare.tier };
 
   fillOut(rng, setting, truth, pool, chosen, wanted);
-  const rating = rate(world, chosen)!;
+  // The explanation comes from the thorough pass, which looks for the
+  // shortest chain. It reaches the same answer by construction; the fast
+  // rating stands in only if it somehow does not close.
+  const quick = rate(world, chosen)!;
+  const careful = rate(world, chosen, { thorough: true });
+  const rating = careful !== null && careful.tier === quick.tier ? careful : quick;
 
   const clues: CaseClue[] = chosen.map((clue) => ({
     ...clue,
@@ -152,6 +161,8 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
   }));
 
   const text = render(setting, clues, truth, rating.steps, usedSeed);
+  const [least, most] = DEPTH[difficulty];
+  if (text.depth < least || text.depth > most) return { case: null, rejection: 'depth', tier: rating.tier };
   return {
     case: {
       seed: usedSeed,
@@ -165,6 +176,7 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
       deductions: rating.steps,
       files: text.files,
       explanation: text.explanation,
+      depth: text.depth,
     },
     rejection: null,
     tier: rating.tier,

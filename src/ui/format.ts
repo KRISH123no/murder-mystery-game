@@ -19,12 +19,18 @@ export function longDate(date: string): string {
   return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
-export const LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+export const LABEL: Record<Difficulty, string> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+  impossible: 'Impossible',
+};
 
 export const ABOUT: Record<Difficulty, string> = {
   easy: '4 suspects · ~5 min',
   medium: '5 suspects · ~10 min',
-  hard: '6 suspects · ~20 min',
+  hard: '6 suspects · 25–45 steps',
+  impossible: '6 suspects · 50+ steps',
 };
 
 export function days(count: number): string {

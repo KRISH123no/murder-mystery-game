@@ -126,6 +126,19 @@ export function useSaved(): number {
   );
 }
 
+/** Hard cases a player must solve before Impossible opens. */
+export const IMPOSSIBLE_AFTER = 3;
+
+/** How many hard cases this player has solved, on any date. */
+export function hardSolved(): number {
+  return allProgress().filter((p) => p.difficulty === 'hard' && p.status === 'solved').length;
+}
+
+/** Impossible opens after a few hard cases, so nobody's first case is a 60-step one. */
+export function impossibleOpen(): boolean {
+  return hardSolved() >= IMPOSSIBLE_AFTER;
+}
+
 /** A day counts when at least one of its cases was solved on the day itself. */
 function solvedOnTheDay(date: string): boolean {
   return DIFFICULTIES.some((difficulty) => {

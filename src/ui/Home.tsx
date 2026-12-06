@@ -2,7 +2,7 @@ import { caseNumber, todayUTC } from '../engine/daily';
 import { DIFFICULTIES } from '../engine/model';
 import { getCase } from './cases';
 import { ABOUT, clock, days, LABEL, longDate } from './format';
-import { getProgress, streak, totals, useSaved } from './store';
+import { getProgress, hardSolved, IMPOSSIBLE_AFTER, impossibleOpen, streak, totals, useSaved } from './store';
 
 export function Home() {
   useSaved();
@@ -28,6 +28,18 @@ export function Home() {
         </div>
         <div className="tiers">
           {DIFFICULTIES.map((difficulty) => {
+            if (difficulty === 'impossible' && !impossibleOpen()) {
+              const left = IMPOSSIBLE_AFTER - hardSolved();
+              return (
+                <div key={difficulty} className="tier locked" aria-disabled="true">
+                  <span className="tier-name">{LABEL[difficulty]}</span>
+                  <span className="tier-about">{ABOUT[difficulty]}</span>
+                  <span className="tier-status">
+                    Solve {left} more hard {left === 1 ? 'case' : 'cases'} to open
+                  </span>
+                </div>
+              );
+            }
             const progress = getProgress(today, difficulty);
             const status = progress?.status;
             return (
@@ -47,11 +59,6 @@ export function Home() {
               </a>
             );
           })}
-          <div className="tier locked" aria-disabled="true">
-            <span className="tier-name">Impossible</span>
-            <span className="tier-about">7 suspects · everyone hides something</span>
-            <span className="tier-status">Not open yet</span>
-          </div>
         </div>
       </section>
 

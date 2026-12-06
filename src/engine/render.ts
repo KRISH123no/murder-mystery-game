@@ -22,6 +22,16 @@ export interface LogLine {
   text: string;
 }
 
+/**
+ * One line of the explanation the player reads. A supposition is told as one
+ * line — "Leela could not have done it" — with the steps that show it folded
+ * underneath, as in the nested explanations of Bogaerts, Gamba and Guns (2021).
+ */
+export interface Line {
+  text: string;
+  working: string[];
+}
+
 export interface Files {
   title: string;
   brief: string;
@@ -92,13 +102,13 @@ export function render(
   truth: Truth,
   deductions: readonly Deduction[],
   seed: number,
-): { files: Files; explanation: string[] } {
+): { files: Files; explanation: Line[]; depth: number } {
   // Its own stream, so that rewording a template can never move a clue.
   const rng = mulberry32(hashString(`words:${seed}`));
   const words = new Words(setting);
   return {
     files: renderFiles(setting, clues, words, rng),
-    explanation: renderExplanation(setting, clues, truth, deductions, words),
+    ...renderExplanation(setting, clues, truth, deductions, words),
   };
 }
 
@@ -239,24 +249,42 @@ function renderExplanation(
   truth: Truth,
   deductions: readonly Deduction[],
   w: Words,
-): string[] {
-  const lines: string[] = [];
+): { explanation: Line[]; depth: number } {
+  const items: { step: Deduction | Walk; text: string }[] = [];
   const hasScene = clues.some((clue) => clue.kind === 'scene');
   // Clean weapons are gathered up and said in one breath, just before the answer.
   const clean: string[] = [];
 
-  for (const step of deductions) {
+  for (const step of mergeWalks(deductions)) {
+    const emit = (text: string) => items.push({ step, text });
     switch (step.kind) {
+      case 'walk': {
+        const who = w.name(step.suspect);
+        const he = w.he(step.suspect);
+        const forward = step.to > step.from;
+        const shut =
+          step.doors !== 0
+            ? ` Nobody walked into ${w.rooms(step.doors, 'or')} on the way, so those doors are no way through.`
+            : '';
+        const start = `${who} was in ${w.rooms(step.source, 'or')} at ${w.time(step.from)}`;
+        const route = `following ${w.him(step.suspect)} ${forward ? 'forward' : 'back'} hour by hour`;
+        emit(
+          step.left === 0
+            ? `${start}; ${route}, by ${w.time(step.to)} ${he} had nowhere to be.${shut}`
+            : `${start}; ${route}, at ${w.time(step.to)} ${he} ${forward ? 'could only have been in' : 'must have been in'} ${w.rooms(step.left, 'or')}.${shut}`,
+        );
+        break;
+      }
       case 'clue': {
         const clue = clues[step.clue]!;
         if (clue.kind === 'cctv') {
-          lines.push(
+          emit(
             `The ${w.bare(clue.room)} camera has ${w.name(clue.suspect)} on film at ${w.time(clue.slot)}.`,
           );
         } else if (clue.kind === 'keycard') {
           const before =
             clue.slot > 0 ? ` and was not there at ${w.time(clue.slot - 1)}` : '';
-          lines.push(
+          emit(
             `${w.name(clue.suspect)}'s card opened the ${w.bare(clue.room)} door at ${w.time(clue.slot)}, so ${w.he(clue.suspect)} was in ${w.room(clue.room)} then${before}.`,
           );
         } else if (clue.kind === 'noEntry') {
@@ -264,17 +292,17 @@ function renderExplanation(
             clue.from === clue.to
               ? `at ${w.time(clue.from)}`
               : `from ${w.time(clue.from)} to ${w.time(clue.to)}`;
-          lines.push(`The door log shows nobody walked into ${w.room(clue.room)} ${span}.`);
+          emit(`The door log shows nobody walked into ${w.room(clue.room)} ${span}.`);
         } else if (clue.kind === 'scene') {
-          lines.push(`${setting.victim} died in ${w.room(clue.room)}.`);
+          emit(`${setting.victim} died in ${w.room(clue.room)}.`);
         } else if (clue.kind === 'deathWindow') {
-          lines.push(
+          emit(
             clue.from === clue.to
               ? `The time of death is ${w.time(clue.from)}.`
               : `The time of death is ${w.time(clue.from)} or ${w.time(clue.to)}.`,
           );
         } else if (clue.kind === 'wound') {
-          lines.push(`The wound was made by ${setting.wounds[clue.weaponClass]!.short}.`);
+          emit(`The wound was made by ${setting.wounds[clue.weaponClass]!.short}.`);
         } else if (clue.kind === 'trace') {
           clean.push(`the ${setting.weapons[clue.weapon]!.name}`);
         }
@@ -292,10 +320,10 @@ function renderExplanation(
             ? ` Nobody walked into ${w.rooms(step.doors, 'or')} then, so that door is no way through.`
             : '';
         if (step.left === 0) {
-          lines.push(`${start}, and from there ${he} had nowhere to be at ${w.time(step.to)}.${shut}`);
+          emit(`${start}, and from there ${he} had nowhere to be at ${w.time(step.to)}.${shut}`);
         } else {
           const verb = step.to > step.from ? 'could only have been in' : 'must have been in';
-          lines.push(
+          emit(
             `${start}, so at ${w.time(step.to)} ${he} ${verb} ${w.rooms(step.left, 'or')}.${shut}`,
           );
         }
@@ -303,16 +331,16 @@ function renderExplanation(
       }
       case 'trust': {
         const clue = clues[step.clue] as CaseClue & Statement;
-        lines.push(`${w.name(clue.speaker)} is telling the truth, so ${w.retell(clue)}.`);
+        emit(`${w.name(clue.speaker)} is telling the truth, so ${w.retell(clue)}.`);
         break;
       }
       case 'alibi':
-        lines.push(
+        emit(
           `${w.name(step.suspect)} could not have been at the scene at the time of death, so ${w.he(step.suspect)} is not the killer.`,
         );
         break;
       case 'allTrue':
-        lines.push(
+        emit(
           `Everything ${w.name(step.suspect)} said checks out, and the killer lies at least once. ${w.name(step.suspect)} is not the killer.`,
         );
         break;
@@ -324,7 +352,7 @@ function renderExplanation(
         const fact = present
           ? `${w.name(step.who)} was in ${w.room(step.where)} at ${w.time(step.slot)}`
           : `${w.name(step.who)} was not in ${w.room(step.where)} at ${w.time(step.slot)}`;
-        lines.push(
+        emit(
           step.kind === 'lie'
             ? `${speaker} says ${w.retell(clue)}. But ${fact}. ${speaker} lied, and only the killer lies.`
             : `${speaker} says ${w.retell(clue)}. But ${fact}.`,
@@ -332,45 +360,45 @@ function renderExplanation(
         break;
       }
       case 'last':
-        lines.push(`Everyone else is cleared. ${w.name(step.suspect)} is the killer.`);
+        emit(`Everyone else is cleared. ${w.name(step.suspect)} is the killer.`);
         break;
       case 'others':
-        lines.push(`With ${w.name(step.killer)} named, everyone else is telling the truth.`);
+        emit(`With ${w.name(step.killer)} named, everyone else is telling the truth.`);
         break;
       case 'suppose':
-        lines.push(
+        emit(
           step.as === 'innocent'
             ? `Suppose ${w.name(step.suspect)} is innocent. Then everything ${w.he(step.suspect)} said is true.`
             : `Suppose ${w.name(step.suspect)} did it, in ${w.room(step.room)} at ${w.time(step.slot)}. Then everyone else is telling the truth.`,
         );
         break;
       case 'therefore':
-        lines.push(
+        emit(
           step.as === 'killer'
             ? `That cannot be, so ${w.name(step.suspect)} is not innocent. ${w.name(step.suspect)} is the killer.`
             : `That cannot be. ${w.name(step.suspect)} is not the killer.`,
         );
         break;
       case 'nowhere':
-        lines.push(`That leaves ${w.name(step.suspect)} nowhere to be at ${w.time(step.slot)}.`);
+        emit(`That leaves ${w.name(step.suspect)} nowhere to be at ${w.time(step.slot)}.`);
         break;
       case 'noScene':
-        lines.push(`But ${w.name(step.suspect)} could not have been at the scene at the time of death.`);
+        emit(`But ${w.name(step.suspect)} could not have been at the scene at the time of death.`);
         break;
       case 'noOne':
-        lines.push('That would clear everybody, and somebody did it.');
+        emit('That would clear everybody, and somebody did it.');
         break;
       case 'noLie':
-        lines.push(
+        emit(
           `Then everything ${w.name(step.suspect)} said would be true, and the killer lies at least once.`,
         );
         break;
       case 'notRoom':
-        lines.push(`${w.name(step.killer)} could not have done it in ${w.room(step.room)}.`);
+        emit(`${w.name(step.killer)} could not have done it in ${w.room(step.room)}.`);
         break;
       case 'room':
         if (!hasScene) {
-          lines.push(
+          emit(
             `The killer was in the murder room at the time of death, and the only room ${w.name(step.killer)} could have been in then is ${w.room(step.room)}.`,
           );
         }
@@ -378,14 +406,100 @@ function renderExplanation(
       case 'weapon':
         if (clean.length > 0) {
           const found = clean.length === 1 ? 'was found clean' : 'were all found clean';
-          lines.push(`${capital(listOf(clean, 'and'))} ${found}.`);
+          emit(`${capital(listOf(clean, 'and'))} ${found}.`);
         }
-        lines.push(`That leaves the ${setting.weapons[step.weapon]!.name}.`);
+        emit(`That leaves the ${setting.weapons[step.weapon]!.name}.`);
         break;
     }
   }
-  lines.push(
-    `${w.name(truth.killer)}, in ${w.room(truth.murderRoom)}, with the ${setting.weapons[truth.weapon]!.name}.`,
-  );
-  return lines;
+  const explanation = nest(items, w);
+  const depth = explanation.reduce((n, line) => n + 1 + line.working.length, 0);
+  explanation.push({
+    text: `${w.name(truth.killer)}, in ${w.room(truth.murderRoom)}, with the ${setting.weapons[truth.weapon]!.name}.`,
+    working: [],
+  });
+  return { explanation, depth };
+}
+
+/**
+ * Several hours of the doors rule in a row, for one person in one direction.
+ * Told one hour at a time it reads like a timetable; a person would say it
+ * once: "following her back hour by hour, at 6 pm she must have been in…".
+ */
+interface Walk {
+  kind: 'walk';
+  suspect: number;
+  from: number;
+  to: number;
+  source: number;
+  left: number;
+  doors: number;
+}
+
+function mergeWalks(steps: readonly Deduction[]): (Deduction | Walk)[] {
+  const out: (Deduction | Walk)[] = [];
+  for (const step of steps) {
+    const last = out[out.length - 1];
+    if (
+      step.kind === 'move' &&
+      last !== undefined &&
+      (last.kind === 'move' || last.kind === 'walk') &&
+      last.suspect === step.suspect &&
+      last.to === step.from &&
+      Math.sign(last.to - last.from) === Math.sign(step.to - step.from) &&
+      last.left !== 0
+    ) {
+      out[out.length - 1] = {
+        kind: 'walk',
+        suspect: step.suspect,
+        from: last.from,
+        to: step.to,
+        source: last.source,
+        left: step.left,
+        doors: last.doors | step.doors,
+      };
+      continue;
+    }
+    out.push(step);
+  }
+  return out;
+}
+
+/** Fold each run of suppositions into the one line that states what they prove. */
+function nest(items: readonly { step: Deduction | Walk; text: string }[], w: Words): Line[] {
+  const out: Line[] = [];
+  let group: { suspect: number; as: 'innocent' | 'killer'; hours: Set<number>; working: string[] } | null = null;
+  for (const { step, text } of items) {
+    if (step.kind === 'suppose') {
+      if (group === null || group.suspect !== step.suspect || group.as !== step.as) {
+        if (group !== null) out.push(...group.working.map((t) => ({ text: t, working: [] })));
+        group = { suspect: step.suspect, as: step.as, hours: new Set(), working: [] };
+      }
+      if (step.as === 'killer') group.hours.add(step.slot);
+      group.working.push(text);
+      continue;
+    }
+    if (group !== null && (step.kind === 'therefore' || step.kind === 'notRoom')) {
+      const who = w.name(group.suspect);
+      const he = w.he(group.suspect);
+      let summary: string;
+      if (step.kind === 'notRoom') {
+        summary = `${w.name(step.killer)} could not have done it in ${w.room(step.room)}: every hour that would allow it leads to a contradiction.`;
+      } else if (step.as === 'killer') {
+        summary = `If ${who} were innocent, everything ${he} said would be true, and that leads to a contradiction. ${who} is the killer.`;
+      } else if (group.hours.size === 1) {
+        const [hour] = [...group.hours];
+        summary = `Supposing ${who} did it at ${w.time(hour!)} leads to a contradiction, and no other hour was open to ${w.him(group.suspect)}. ${who} is not the killer.`;
+      } else {
+        summary = `Could ${who} have done it? Each of the ${group.hours.size} hours open to ${w.him(group.suspect)} leads to a contradiction. ${who} is not the killer.`;
+      }
+      out.push({ text: summary, working: group.working });
+      group = null;
+      continue;
+    }
+    if (group !== null) group.working.push(text);
+    else out.push({ text, working: [] });
+  }
+  if (group !== null) out.push(...group.working.map((t) => ({ text: t, working: [] })));
+  return out;
 }

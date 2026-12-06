@@ -84,6 +84,12 @@ class Reasoner {
   constructor(
     private readonly world: World,
     private readonly clues: readonly Clue[],
+    /**
+     * Try every supposition and keep the one with the shortest chain, rather
+     * than the first that works. Slower, so it is used once, on the finished
+     * case, to build the explanation the player reads.
+     */
+    private readonly thorough = false,
   ) {
     this.clueStep = new Array<number>(clues.length).fill(NONE);
     this.barred = new Array<number>(world.slots).fill(0);
@@ -474,77 +480,105 @@ class Reasoner {
     return out;
   }
 
-  /** Run every chain rule until nothing moves or the notebook breaks. */
-  propagate(book: Notebook): void {
+  /** Has some suspect been left with nowhere to be? Then this notebook is impossible. */
+  private contradiction(book: Notebook): boolean {
+    for (let s = 0; s < this.world.suspects; s++) {
+      for (let t = 0; t < this.world.slots; t++) {
+        if (this.dom(book, s, t) === 0) {
+          book.dead = this.add({ kind: 'nowhere', suspect: s, slot: t }, book.ex[s]![t]!.slice());
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Statements by people already cleared are true; write them in. */
+  private trustCleared(book: Notebook): boolean {
+    let changed = false;
+    for (const { index, clue } of this.statements) {
+      const why = book.cleared[clue.speaker]!;
+      if (why === NONE || book.used[index]) continue;
+      book.used[index] = true;
+      const step = this.add({ kind: 'trust', clue: index }, [why]);
+      if (this.write(book, clue, step)) changed = true;
+    }
+    return changed;
+  }
+
+  /** Clear whoever can be cleared, or check the named killer still fits. */
+  private clearSuspects(book: Notebook): boolean {
     const { world } = this;
-    for (;;) {
-      if (book.dead !== NONE) return;
-      let changed = this.walk(book);
-
-      for (let s = 0; s < world.suspects && book.dead === NONE; s++) {
-        for (let t = 0; t < world.slots; t++) {
-          if (this.dom(book, s, t) === 0) {
-            book.dead = this.add({ kind: 'nowhere', suspect: s, slot: t }, book.ex[s]![t]!.slice());
-            break;
-          }
-        }
-      }
-      if (book.dead !== NONE) return;
-
-      // People who have been cleared are telling the truth.
-      for (const { index, clue } of this.statements) {
-        const why = book.cleared[clue.speaker]!;
-        if (why === NONE || book.used[index]) continue;
-        book.used[index] = true;
-        const step = this.add({ kind: 'trust', clue: index }, [why]);
-        if (this.write(book, clue, step)) changed = true;
-      }
-
-      if (this.checkStatements(book)) changed = true;
-      if (book.dead !== NONE) return;
-
-      if (book.killer === NONE) {
-        for (let s = 0; s < world.suspects; s++) {
-          if (book.cleared[s] !== NONE) continue;
-          if (this.moments(book, s).length === 0) {
-            book.cleared[s] = this.add({ kind: 'alibi', suspect: s }, this.whyNoMoment(book, s));
-            changed = true;
-            continue;
-          }
-          const said = this.statements.filter((st) => st.clue.speaker === s);
-          if (said.every((st) => this.entailed(book, st.clue))) {
-            const deps = said.flatMap((st) => this.entailedBy(book, st.clue));
-            book.cleared[s] = this.add({ kind: 'allTrue', suspect: s }, deps);
-            changed = true;
-          }
-        }
-        const open: number[] = [];
-        for (let s = 0; s < world.suspects; s++) if (book.cleared[s] === NONE) open.push(s);
-        if (open.length === 1) {
-          const step = this.add({ kind: 'last', suspect: open[0]! }, book.cleared.slice());
-          this.nameKiller(book, open[0]!, step);
+    let changed = false;
+    if (book.killer === NONE) {
+      for (let s = 0; s < world.suspects; s++) {
+        if (book.cleared[s] !== NONE) continue;
+        if (this.moments(book, s).length === 0) {
+          book.cleared[s] = this.add({ kind: 'alibi', suspect: s }, this.whyNoMoment(book, s));
           changed = true;
-        } else if (open.length === 0) {
-          book.dead = this.add({ kind: 'noOne' }, book.cleared.slice());
-          return;
+          continue;
         }
-      } else {
-        const killer = book.killer;
-        if (this.moments(book, killer).length === 0) {
-          book.dead = this.add({ kind: 'noScene', suspect: killer }, [
-            ...this.whyNoMoment(book, killer),
-            book.killerStep,
-          ]);
-          return;
-        }
-        const said = this.statements.filter((st) => st.clue.speaker === killer);
+        const said = this.statements.filter((st) => st.clue.speaker === s);
         if (said.every((st) => this.entailed(book, st.clue))) {
           const deps = said.flatMap((st) => this.entailedBy(book, st.clue));
-          book.dead = this.add({ kind: 'noLie', suspect: killer }, [...deps, book.killerStep]);
-          return;
+          book.cleared[s] = this.add({ kind: 'allTrue', suspect: s }, deps);
+          changed = true;
         }
       }
-      if (!changed) return;
+      const open: number[] = [];
+      for (let s = 0; s < world.suspects; s++) if (book.cleared[s] === NONE) open.push(s);
+      if (open.length === 1) {
+        const step = this.add({ kind: 'last', suspect: open[0]! }, book.cleared.slice());
+        this.nameKiller(book, open[0]!, step);
+        return true;
+      }
+      if (open.length === 0) {
+        book.dead = this.add({ kind: 'noOne' }, book.cleared.slice());
+        return true;
+      }
+      return changed;
+    }
+    const killer = book.killer;
+    if (this.moments(book, killer).length === 0) {
+      book.dead = this.add({ kind: 'noScene', suspect: killer }, [
+        ...this.whyNoMoment(book, killer),
+        book.killerStep,
+      ]);
+      return true;
+    }
+    const said = this.statements.filter((st) => st.clue.speaker === killer);
+    if (said.every((st) => this.entailed(book, st.clue))) {
+      const deps = said.flatMap((st) => this.entailedBy(book, st.clue));
+      book.dead = this.add({ kind: 'noLie', suspect: killer }, [...deps, book.killerStep]);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Run the chain rules until nothing moves or the notebook breaks.
+   *
+   * The rules are tried cheapest first, and after any of them learns
+   * something the search starts again from the top. This follows Bogaerts,
+   * Gamba and Guns (Artificial Intelligence, 2021): of all the steps available,
+   * take the one that needs the least, so each fact is recorded with its
+   * simplest reason. Here "least" is approximated by the kind of rule: the
+   * doors are a rule of the house and cost nothing to state; catching a lie
+   * uses one statement against what is known; trusting a cleared suspect
+   * needs that clearing first; clearing someone weighs everything they said.
+   */
+  propagate(book: Notebook): void {
+    while (book.dead === NONE) {
+      if (this.walk(book)) {
+        if (this.contradiction(book)) return;
+        continue;
+      }
+      if (this.contradiction(book)) return;
+      if (this.checkStatements(book)) continue;
+      if (book.dead !== NONE) return;
+      if (this.trustCleared(book)) continue;
+      if (this.clearSuspects(book)) continue;
+      return;
     }
   }
 
@@ -616,7 +650,20 @@ class Reasoner {
     return trial.dead === NONE ? null : [start, trial.dead];
   }
 
-  /** Follow suppositions until the case is closed or none of them helps. */
+  /** How many steps a conclusion rests on, all the way back to the clues. */
+  private weight(ids: readonly number[]): number {
+    const all = new Set<number>();
+    for (const id of ids) for (const step of this.support(id)) all.add(step);
+    return all.size;
+  }
+
+  /**
+   * Follow suppositions until the case is closed or none of them helps.
+   *
+   * Normally the first supposition that breaks is taken. In thorough mode
+   * every one is tried and the one resting on the fewest steps is kept, which
+   * is the paper's cost-minimal choice applied to the hardest kind of step.
+   */
   hypothesise(book: Notebook): void {
     const { world } = this;
     for (;;) {
@@ -624,29 +671,48 @@ class Reasoner {
       let progress = false;
 
       if (book.killer === NONE) {
-        for (let s = 0; s < world.suspects && !progress; s++) {
+        type Option = { cost: number; apply: () => void };
+        const options: Option[] = [];
+        for (let s = 0; s < world.suspects; s++) {
           if (book.cleared[s] !== NONE) continue;
           const broke = this.supposeInnocent(book, s);
           if (broke === null) continue;
-          const step = this.add({ kind: 'therefore', suspect: s, as: 'killer' }, broke);
-          this.nameKiller(book, s, step);
-          progress = true;
+          options.push({
+            cost: this.thorough ? this.weight(broke) : 0,
+            apply: () => {
+              const step = this.add({ kind: 'therefore', suspect: s, as: 'killer' }, broke);
+              this.nameKiller(book, s, step);
+            },
+          });
+          if (!this.thorough) break;
         }
-        for (let s = 0; s < world.suspects && !progress; s++) {
-          if (book.cleared[s] !== NONE) continue;
-          const deps: number[] = [];
-          let escaped = false;
-          for (const moment of this.moments(book, s)) {
-            const broke = this.supposeGuilty(book, s, moment.room, moment.slot);
-            if (broke === null) {
-              escaped = true;
-              break;
+        if (this.thorough || options.length === 0) {
+          for (let s = 0; s < world.suspects; s++) {
+            if (book.cleared[s] !== NONE) continue;
+            const deps: number[] = [];
+            let escaped = false;
+            for (const moment of this.moments(book, s)) {
+              const broke = this.supposeGuilty(book, s, moment.room, moment.slot);
+              if (broke === null) {
+                escaped = true;
+                break;
+              }
+              deps.push(...broke);
             }
-            deps.push(...broke);
+            if (escaped) continue;
+            deps.push(...this.whyNoMoment(book, s));
+            options.push({
+              cost: this.thorough ? this.weight(deps) : 0,
+              apply: () => {
+                book.cleared[s] = this.add({ kind: 'therefore', suspect: s, as: 'innocent' }, deps);
+              },
+            });
+            if (!this.thorough) break;
           }
-          if (escaped) continue;
-          deps.push(...this.whyNoMoment(book, s));
-          book.cleared[s] = this.add({ kind: 'therefore', suspect: s, as: 'innocent' }, deps);
+        }
+        if (options.length > 0) {
+          // Ties keep their order, so naming the killer beats clearing someone.
+          options.reduce((best, option) => (option.cost < best.cost ? option : best)).apply();
           progress = true;
         }
       } else if (this.roomsFor(book).length > 1) {
@@ -750,7 +816,11 @@ class Reasoner {
  * reasoning. Null means no amount of it closed the case — which, for a case
  * the exact solver calls unique, would be a bug in one of the two.
  */
-export function rate(world: World, clues: readonly Clue[]): Rating | null {
+export function rate(
+  world: World,
+  clues: readonly Clue[],
+  options: { thorough?: boolean } = {},
+): Rating | null {
   // Tier 1. The room must come straight from the scene, not be worked out.
   const first = new Reasoner(world, clues);
   const direct = first.open();
@@ -760,7 +830,7 @@ export function rate(world: World, clues: readonly Clue[]): Rating | null {
     if (rating !== null) return { ...rating, tier: 1 };
   }
 
-  const second = new Reasoner(world, clues);
+  const second = new Reasoner(world, clues, options.thorough ?? false);
   const book = second.open();
   second.propagate(book);
   const chained = second.closed(book);

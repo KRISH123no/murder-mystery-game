@@ -3,7 +3,7 @@ import { caseNumber, EPOCH, todayUTC } from '../engine/daily';
 import { DIFFICULTIES } from '../engine/model';
 import { getCase } from './cases';
 import { clock, LABEL, longDate, MONTHS } from './format';
-import { allProgress, getProgress, useSaved } from './store';
+import { allProgress, getProgress, impossibleOpen, useSaved } from './store';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -84,7 +84,7 @@ export function Archive({ month }: { month: string | null }) {
               {longDate(picked)} · Case No. {caseNumber(picked)} · {getCase(picked, 'easy').files.title}
             </h2>
             <div className="tiers small">
-              {DIFFICULTIES.map((difficulty) => {
+              {DIFFICULTIES.filter((d) => d !== 'impossible' || impossibleOpen()).map((difficulty) => {
                 const progress = getProgress(picked, difficulty);
                 return (
                   <a

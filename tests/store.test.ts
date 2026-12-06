@@ -40,7 +40,7 @@ describe('saved progress', () => {
         a: { ...good, status: 'hacked' },
         b: { ...good, elapsed: 'soon' },
         c: { ...good, notebook: null },
-        d: { ...good, difficulty: 'impossible' },
+        d: { ...good, difficulty: 'nightmare' },
         e: 'not even an object',
       }),
     );

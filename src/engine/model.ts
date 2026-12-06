@@ -2,11 +2,26 @@
 // plain indices here; names belong to the setting and only matter when a clue
 // is turned into a sentence.
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
-export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
+export type Difficulty = 'easy' | 'medium' | 'hard' | 'impossible';
+export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard', 'impossible'];
 
 export type Tier = 1 | 2 | 3;
-export const TIER_OF: Record<Difficulty, Tier> = { easy: 1, medium: 2, hard: 3 };
+export const TIER_OF: Record<Difficulty, Tier> = { easy: 1, medium: 2, hard: 3, impossible: 3 };
+
+/**
+ * How many steps of reasoning the explanation of a case may take, counting the
+ * working inside every supposition. Hard and Impossible need the same kind of
+ * reasoning (supposing someone innocent or guilty and following it until it
+ * breaks); what separates them is how far it has to be followed. Long chains
+ * are rare — about one hard case in eighty needs fifty steps — so the
+ * generator searches for them.
+ */
+export const DEPTH: Record<Difficulty, readonly [number, number]> = {
+  easy: [0, 99],
+  medium: [0, 99],
+  hard: [25, 45],
+  impossible: [50, 90],
+};
 
 export interface Size {
   suspects: number;
@@ -19,6 +34,7 @@ export const SIZES: Record<Difficulty, Size> = {
   easy: { suspects: 4, rooms: 4, weapons: 3, slots: 4 },
   medium: { suspects: 5, rooms: 5, weapons: 4, slots: 5 },
   hard: { suspects: 6, rooms: 6, weapons: 5, slots: 6 },
+  impossible: { suspects: 6, rooms: 6, weapons: 5, slots: 6 },
 };
 
 /** What a player knows about the house before reading a single clue. */
