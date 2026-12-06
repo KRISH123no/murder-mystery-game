@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
 // Only the build gets it; the dev server injects inline scripts this would block.
 const CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-  "font-src 'self'; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'";
+  "font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 function lockNetwork(): Plugin {
   return {
