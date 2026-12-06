@@ -111,7 +111,8 @@ for (const difficulty of DIFFICULTIES) {
       for (const c of cases) {
         expect(c.depth, `seed ${c.seed}`).toBeGreaterThanOrEqual(least);
         expect(c.depth, `seed ${c.seed}`).toBeLessThanOrEqual(most);
-        const counted = c.explanation.slice(0, -1).reduce((n, l) => n + 1 + l.working.length, 0);
+        // The last two lines, the motive and the verdict, close the case and are not steps.
+        const counted = c.explanation.slice(0, -2).reduce((n, l) => n + 1 + l.working.length, 0);
         expect(counted).toBe(c.depth);
       }
     });
