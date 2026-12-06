@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The store reads localStorage once, on first use, so each test loads a fresh copy.
+function withStorage(contents: string | null) {
+  const data = new Map<string, string>();
+  if (contents !== null) data.set('casefile:v1', contents);
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+    removeItem: (k: string) => data.delete(k),
+  });
+  return data;
+}
+
+const good = {
+  date: '2026-11-14',
+  difficulty: 'medium',
+  status: 'solved',
+  elapsed: 478,
+  playedOn: '2026-11-14',
+  notebook: { rooms: {}, lies: {}, crossed: [] },
+};
+
+describe('saved progress', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps a well-formed record', async () => {
+    withStorage(JSON.stringify({ '2026-11-14:medium': good }));
+    const store = await import('../src/ui/store');
+    expect(store.getProgress('2026-11-14', 'medium')?.elapsed).toBe(478);
+  });
+
+  it('drops records that would break a page, and keeps the rest', async () => {
+    withStorage(
+      JSON.stringify({
+        '2026-11-14:medium': good,
+        a: { ...good, status: 'hacked' },
+        b: { ...good, elapsed: 'soon' },
+        c: { ...good, notebook: null },
+        d: { ...good, difficulty: 'impossible' },
+        e: 'not even an object',
+      }),
+    );
+    const store = await import('../src/ui/store');
+    expect(store.allProgress()).toHaveLength(1);
+  });
+
+  it('survives storage that is not JSON at all', async () => {
+    withStorage('{this is not json');
+    const store = await import('../src/ui/store');
+    expect(store.allProgress()).toEqual([]);
+  });
+
+  it('can forget everything', async () => {
+    const data = withStorage(JSON.stringify({ '2026-11-14:medium': good }));
+    const store = await import('../src/ui/store');
+    expect(store.allProgress()).toHaveLength(1);
+    store.clearSaved();
+    expect(store.allProgress()).toEqual([]);
+    expect(data.has('casefile:v1')).toBe(false);
+  });
+});

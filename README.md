@@ -121,7 +121,13 @@ npm test
 
 Over 1,000 seeds per difficulty: the answer is unique and true; every unmarked clue is needed and
 no marked one is; the same seed gives a deep-equal case; the rating matches the tier; no innocent
-statement is false, no evidence is false, and the killer has lied at least once. Then the solver
+statement is false, no evidence is false, and the killer has lied at least once.
+
+Then the shortcuts. Over 150 real daily cases per difficulty, no simple rule of thumb may find the
+killer much more often than a blind guess. Two used to: "whoever says the least" was right 85% of
+the time on easy, and "whoever mentions the time of death" about twice as often as chance. The
+generator now levels how much each suspect says and has the innocent ones talk about the murder
+hour too. `npm run shortcuts` prints the numbers for a whole year. Then the solver
 on three hand-built cases — one unique, one ambiguous, one contradictory — and against brute force.
 
 ## Where it departs from the plan

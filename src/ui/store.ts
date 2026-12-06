@@ -36,6 +36,36 @@ let saved: Saved | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
+function isProgress(value: unknown): value is Progress {
+  if (value === null || typeof value !== 'object') return false;
+  const p = value as Record<string, unknown>;
+  const book = p.notebook as Record<string, unknown> | undefined;
+  return (
+    typeof p.date === 'string' &&
+    DIFFICULTIES.includes(p.difficulty as Difficulty) &&
+    (p.status === 'open' || p.status === 'solved' || p.status === 'failed') &&
+    typeof p.elapsed === 'number' &&
+    Number.isFinite(p.elapsed) &&
+    book !== undefined &&
+    book !== null &&
+    typeof book.rooms === 'object' &&
+    typeof book.lies === 'object' &&
+    Array.isArray(book.crossed)
+  );
+}
+
+/** Forget everything. The fallback page offers this when saved data breaks a page. */
+export function clearSaved(): void {
+  saved = {};
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing stored, or nothing reachable; either way there is nothing to clear.
+  }
+  version++;
+  for (const listener of listeners) listener();
+}
+
 function load(): Saved {
   if (saved !== null) return saved;
   saved = {};
@@ -43,7 +73,12 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     const parsed: unknown = raw === null ? {} : JSON.parse(raw);
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      saved = parsed as Saved;
+      // Storage is the player's to edit, by hand or by a browser extension, so
+      // a record is only kept if it has the shape the game relies on. Anything
+      // else is dropped rather than allowed to crash a page later.
+      for (const [key, value] of Object.entries(parsed)) {
+        if (isProgress(value)) saved[key] = value;
+      }
     }
   } catch {
     // Unreadable or unavailable: start empty and carry on.

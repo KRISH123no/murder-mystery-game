@@ -383,14 +383,68 @@ function fillOut(
     }
   }
 
-  for (let speaker = 0; speaker < world.suspects; speaker++) {
-    const lines = () =>
-      chosen.filter((clue) => isStatement(clue) && clue.speaker === speaker).length;
-    for (const clue of shuffle(rng, pool.statements)) {
-      if (lines() >= LINES_EACH) break;
-      if (clue.speaker !== speaker || chosen.includes(clue) || spokenFor(chosen, clue)) continue;
+  // The statements are where a careless generator gives the answer away, so
+  // they are filled in with two shortcuts in mind, both measured on a year of
+  // real daily cases (`npm run shortcuts`):
+  //
+  //   The killer's false alibi is always about the hour of the murder. If the
+  //   innocent suspects say nothing about that hour, "who mentions the time of
+  //   death?" points at the killer twice as often as a blind guess.
+  //
+  //   A true extra line from the killer often lets the player catch the lie a
+  //   different way, which changes the case's tier, so it gets refused and the
+  //   killer ends up saying less than everyone else. "Who says the least?" was
+  //   right four times in five.
+  //
+  // So: innocent suspects are asked about the murder hour first, and then the
+  // number of lines is levelled to whatever the killer could be given.
+  const lines = (speaker: number) =>
+    chosen.filter((clue) => isStatement(clue) && clue.speaker === speaker).length;
+  const offered = shuffle(rng, pool.statements);
+  const give = (speaker: number, upTo: number, prefer?: (slot: number) => boolean) => {
+    const mine = offered.filter((clue) => clue.speaker === speaker);
+    const ordered = prefer ? [...mine.filter((c) => prefer(c.slot)), ...mine.filter((c) => !prefer(c.slot))] : mine;
+    for (const clue of ordered) {
+      if (lines(speaker) >= upTo) return;
+      if (chosen.includes(clue) || spokenFor(chosen, clue)) continue;
       add(clue);
     }
+  };
+  const drop = (clue: Clue): boolean => {
+    const next = chosen.filter((c) => c !== clue);
+    if (!exact(next) || rate(world, next)?.tier !== wanted) return false;
+    chosen.splice(chosen.indexOf(clue), 1);
+    return true;
+  };
+
+  const window = chosen.find((clue) => clue.kind === 'deathWindow');
+  const atDeath = (slot: number) =>
+    window?.kind === 'deathWindow' ? slot >= window.from && slot <= window.to : slot === truth.murderSlot;
+
+  const killer = truth.killer;
+  const innocents: number[] = [];
+  for (let speaker = 0; speaker < world.suspects; speaker++) if (speaker !== killer) innocents.push(speaker);
+
+  // The murder hour first, for everyone who is not the killer.
+  for (const speaker of innocents) {
+    const said = chosen.some((c) => isStatement(c) && c.speaker === speaker && atDeath(c.slot));
+    if (!said) give(speaker, lines(speaker) + 1, atDeath);
+  }
+  // Then up to two lines each, the killer first, so the others can match.
+  give(killer, LINES_EACH);
+  for (const speaker of innocents) give(speaker, LINES_EACH);
+
+  // Level the count to the killer's. Lines about the murder hour go last.
+  const target = lines(killer);
+  for (const speaker of innocents) {
+    const removable = chosen
+      .filter((c): c is Statement => isStatement(c) && c.speaker === speaker)
+      .sort((a, b) => Number(atDeath(a.slot)) - Number(atDeath(b.slot)));
+    for (const clue of removable) {
+      if (lines(speaker) <= Math.max(1, target)) break;
+      drop(clue);
+    }
+    give(speaker, target);
   }
 
   const isLog = (clue: Clue) =>

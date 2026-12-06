@@ -16,7 +16,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify": "tsx scripts/verify.ts",
-    "case": "tsx scripts/case.ts"
+    "case": "tsx scripts/case.ts",
+    "calendar": "tsx scripts/calendar.ts",
+    "shortcuts": "tsx scripts/shortcuts.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
