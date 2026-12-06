@@ -166,7 +166,20 @@ Then the shortcuts. Over 150 real daily cases per difficulty, no simple rule of 
 killer much more often than a blind guess. Two used to: "whoever says the least" was right 85% of
 the time on easy, and "whoever mentions the time of death" about twice as often as chance. The
 generator now levels how much each suspect says and has the innocent ones talk about the murder
-hour too. `npm run shortcuts` prints the numbers for a whole year. Then the solver
+hour too.
+
+Four more turned up later, and they were quieter. On its own each was only a little better than
+chance: the killer was less often on camera, less often mentioned by the others, more often claimed
+a room to themselves, and on hard was the one everyone mentioned. But a player who never reasoned
+and just added them up was right 48% of the time on easy, against 25% blind, and 35% on impossible,
+against 17%. They came from the extra true lines added to make a case read well: those lines kept
+landing on the innocent. Now they are aimed at whoever is short, the killer included, and only up
+to the middle, since a killer everyone mentions is as easy to spot as one nobody does. Added up
+again: 27% against 25% on easy, 19% against 20% on medium, 19% against 17% on hard, 22% against
+17% on impossible. The opposite of each rule of thumb is tested too.
+
+`npm run shortcuts` prints the numbers for a whole year. `npm run leaks` checks the story: no name,
+job, motive or sentence pattern turns up on the killer more often than on anyone else. Then the solver
 on three hand-built cases — one unique, one ambiguous, one contradictory — and against brute force.
 
 ## Where it departs from the plan

@@ -18,6 +18,7 @@
     "verify": "tsx scripts/verify.ts",
     "case": "tsx scripts/case.ts",
     "calendar": "tsx scripts/calendar.ts",
+    "leaks": "tsx scripts/leaks.ts",
     "shortcuts": "tsx scripts/shortcuts.ts",
     "precompute": "tsx scripts/precompute.ts"
   },

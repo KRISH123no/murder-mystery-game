@@ -7,10 +7,14 @@ import { measure, SHORTCUTS } from '../src/engine/shortcuts';
 // Before the generator was fixed, "says the fewest things" found the killer
 // 85% of the time on easy and 81% on medium, and "talks about the time of
 // death" was right twice as often as a blind guess. These bounds are loose on
-// purpose: they are there to catch that kind of giveaway coming back.
+// purpose: they are there to catch that kind of giveaway coming back. In
+// December 2026 four more were found and fixed: a player who never reasoned,
+// only added up who was least on camera, least mentioned, claimed to be alone
+// and talked about the time of death, was right 48% of the time on easy
+// against 25% blind, and 35% on impossible against 17%.
 const DAYS = 150;
-// Impossible cases are slow to find; fewer days still show a giveaway if there is one.
-const DAYS_FOR = (d: string) => (d === 'impossible' ? 30 : DAYS);
+// The daily table makes even impossible cases quick to load.
+const DAYS_FOR = (_: string) => DAYS;
 
 for (const difficulty of DIFFICULTIES) {
   describe(`${difficulty}: ${DAYS_FOR(difficulty)} real daily cases`, () => {

@@ -112,7 +112,7 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
   }
 
   const wanted = TIER_OF[difficulty];
-  const ordered = order(rng, pool, wanted);
+  const ordered = order(rng, pool, wanted, truth.killer);
 
   // Add until the answer is exactly the truth.
   const chosen: Clue[] = [...pool.forced, ...pool.anchors];
@@ -472,13 +472,19 @@ function fillOut(
   const lines = (speaker: number) =>
     chosen.filter((clue) => isStatement(clue) && clue.speaker === speaker).length;
   const offered = shuffle(rng, pool.statements);
-  const give = (speaker: number, upTo: number, prefer?: (slot: number) => boolean) => {
-    const mine = offered.filter((clue) => clue.speaker === speaker);
-    const ordered = prefer ? [...mine.filter((c) => prefer(c.slot)), ...mine.filter((c) => !prefer(c.slot))] : mine;
-    for (const clue of ordered) {
-      if (lines(speaker) >= upTo) return;
-      if (chosen.includes(clue) || spokenFor(chosen, clue)) continue;
-      add(clue);
+  // Lower ranks are offered first; the shuffle above breaks ties. Ranks are
+  // worked out again after every line, since each one can change them.
+  const give = (speaker: number, upTo: number, rank: (clue: Statement) => number = () => 0) => {
+    const tried = new Set<Statement>();
+    while (lines(speaker) < upTo) {
+      const next = offered
+        .filter((clue) => clue.speaker === speaker && !tried.has(clue))
+        .filter((clue) => !chosen.includes(clue) && !spokenFor(chosen, clue))
+        .map((clue, i) => ({ clue, i, r: rank(clue) }))
+        .sort((a, b) => a.r - b.r || a.i - b.i)[0];
+      if (next === undefined) return;
+      tried.add(next.clue);
+      add(next.clue);
     }
   };
   const drop = (clue: Clue): boolean => {
@@ -496,14 +502,32 @@ function fillOut(
   const innocents: number[] = [];
   for (let speaker = 0; speaker < world.suspects; speaker++) if (speaker !== killer) innocents.push(speaker);
 
+  // Three more habits a lazy player could read the killer from, measured the
+  // same way (`npm run shortcuts`): the killer was the one nobody else
+  // mentioned, the one who claimed a room to themselves, and the one least on
+  // camera. Each came from extra lines landing on the innocent. So the extra
+  // lines innocents are offered first are the ones that name the killer, and,
+  // when the killer claims to have been alone, ones where they were alone too.
+  // Only up to the middle, though: a killer everyone mentions is as easy to
+  // spot as one nobody does.
+  const killerAlone = () => chosen.some((c) => c.kind === 'sawNobody' && c.speaker === killer);
+  const namedTimes = (s: number) => chosen.filter((c) => c.kind === 'sawOther' && c.other === s).length;
+  const namedAverage = () => innocents.reduce((n, s) => n + namedTimes(s), 0) / innocents.length;
+  const namesKiller = (clue: Statement) => {
+    if (clue.kind !== 'sawOther' || clue.other !== killer) return 2;
+    const gap = namedTimes(killer) - namedAverage();
+    return gap < 0 ? 0 : gap > 0 ? 4 : 2;
+  };
+  const habits = (clue: Statement) => namesKiller(clue) + (killerAlone() && clue.kind === 'sawNobody' ? 0 : 1);
+
   // The murder hour first, for everyone who is not the killer.
   for (const speaker of innocents) {
     const said = chosen.some((c) => isStatement(c) && c.speaker === speaker && atDeath(c.slot));
-    if (!said) give(speaker, lines(speaker) + 1, atDeath);
+    if (!said) give(speaker, lines(speaker) + 1, (c) => (atDeath(c.slot) ? 0 : 10) + habits(c));
   }
   // Then up to two lines each, the killer first, so the others can match.
   give(killer, LINES_EACH);
-  for (const speaker of innocents) give(speaker, LINES_EACH);
+  for (const speaker of innocents) give(speaker, LINES_EACH, habits);
 
   // Level the count to the killer's. Lines about the murder hour go last.
   const target = lines(killer);
@@ -517,14 +541,68 @@ function fillOut(
       if (lines(speaker) <= Math.max(1, target)) break;
       drop(clue);
     }
-    give(speaker, target);
+    give(speaker, target, habits);
   }
 
+  // On hard cases the killer is still named most: the lines that settle who to
+  // believe are often a witness placing the killer, and those cannot go.
+  // Extra lines cannot close that gap, since everyone has only two or three.
+  // So a plain "I was in the library at 9" becomes "Meera and I were in the
+  // library at 9" where that is true, naming someone else — never past the
+  // killer's count, and only when the case keeps its one answer, its tier and
+  // every clue it needs.
+  const swap = (from: Statement, to: Statement): boolean => {
+    const next = chosen.map((c) => (c === from ? to : c));
+    if (!exact(next)) return false;
+    for (const needed of core) {
+      const kept = needed === from ? to : needed;
+      if (exact(next.filter((c) => c !== kept))) return false;
+    }
+    if (rate(world, next)?.tier !== wanted) return false;
+    chosen[chosen.indexOf(from)] = to;
+    if (core.includes(from)) core[core.indexOf(from)] = to;
+    return true;
+  };
+  const plain = shuffle(
+    rng,
+    chosen.filter((c): c is Statement => c.kind === 'selfLoc' && !excused(c, chosen, truth, world)),
+  );
+  const mostNamedInnocent = () => Math.max(...innocents.map(namedTimes));
+  for (const line of plain) {
+    // Only while the killer stands alone at the top, and only far enough to
+    // bring one other person level: any further and the killer becomes the
+    // one nobody mentions.
+    if (namedTimes(killer) <= mostNamedInnocent()) break;
+    const options = pool.statements
+      .filter((c) => c.kind === 'sawOther' && c.speaker === line.speaker && c.slot === line.slot)
+      .filter((c) => c.kind === 'sawOther' && c.other !== killer && namedTimes(c.other) + 1 <= namedTimes(killer))
+      .sort((a, b) => (a.kind === 'sawOther' && b.kind === 'sawOther' ? namedTimes(b.other) - namedTimes(a.other) : 0));
+    for (const option of options) if (swap(line, option)) break;
+  }
+
+  // Log lines go to whoever is on them least, so "the one the cameras never
+  // saw" stops meaning anything. The killer's own lines are the ones most
+  // often refused, so they are tried first, but only while the killer is on
+  // the logs less than the average innocent; past that it tips the other way.
   const isLog = (clue: Clue) =>
     clue.kind === 'cctv' || clue.kind === 'keycard' || clue.kind === 'noEntry';
-  for (const clue of shuffle(rng, pool.evidence)) {
-    if (chosen.filter(isLog).length >= LOG_LINES[wanted]) break;
-    if (isLog(clue) && !chosen.includes(clue)) add(clue);
+  const onLog = (s: number) =>
+    chosen.filter((c) => (c.kind === 'cctv' || c.kind === 'keycard') && c.suspect === s).length;
+  const tried = new Set<Clue>();
+  const logs = shuffle(rng, pool.evidence.filter(isLog));
+  while (chosen.filter(isLog).length < LOG_LINES[wanted]) {
+    const weight = (clue: Clue) =>
+      clue.kind === 'cctv' || clue.kind === 'keycard' ? clue.suspect === killer && onLog(killer) < innocents.reduce((n, s) => n + onLog(s), 0) / innocents.length
+        ? -1
+        : onLog(clue.suspect)
+      : 99;
+    const next = logs
+      .filter((clue) => !tried.has(clue) && !chosen.includes(clue))
+      .map((clue, i) => ({ clue, i, w: weight(clue) }))
+      .sort((a, b) => a.w - b.w || a.i - b.i)[0];
+    if (next === undefined) break;
+    tried.add(next.clue);
+    add(next.clue);
   }
 }
 
@@ -543,8 +621,14 @@ function spokenFor(chosen: readonly Clue[], statement: Statement): boolean {
  * that turns on a camera, statements first makes one that turns on who to
  * believe.
  */
-function order(rng: Rng, pool: Pool, wanted: Tier): Clue[] {
-  const statements = shuffle(rng, pool.statements);
+function order(rng: Rng, pool: Pool, wanted: Tier, killer: number): Clue[] {
+  // Half the lines in which someone places the killer are held back to the
+  // end of the statements, so the case leans on other lines a little more:
+  // otherwise the killer is the person everyone mentions (see fillOut). All
+  // of them held back tipped it the other way, to the one nobody mentions.
+  const all = shuffle(rng, pool.statements);
+  const late = new Set(all.filter((c) => c.kind === 'sawOther' && c.other === killer && rng() < 0.5));
+  const statements = [...all.filter((c) => !late.has(c)), ...late];
   const evidence = shuffle(rng, pool.evidence);
   if (wanted === 1) return [...evidence, ...statements];
   if (wanted === 3) return [...statements, ...evidence];
