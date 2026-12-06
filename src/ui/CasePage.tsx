@@ -180,7 +180,11 @@ function Investigation({
       <section className="card brief">
         <p>
           <strong>The brief.</strong> {files.brief}{' '}
-          <em>Innocent people never lie. The killer lies at least once.</em>
+          <em>
+            {file.clues.some((clue) => clue.kind === 'secret')
+              ? 'Innocent people lie only to hide a secret of their own. The killer lies at least once.'
+              : 'Innocent people never lie. The killer lies at least once.'}
+          </em>
         </p>
       </section>
 

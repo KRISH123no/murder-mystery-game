@@ -21,6 +21,11 @@ export function Rules() {
         A door log entry means the person walked in at that hour, so they were somewhere else the
         hour before. “No card used” means nobody walked into that room in that stretch.
       </li>
+      <li>
+        <strong>On Impossible, someone innocent has a secret.</strong> Something went missing that
+        night — the forensics file says what, where and when. Whoever took it was alone there and is
+        not the killer, but they lie about that hour. Work out who it was before you trust them.
+      </li>
       <li>You accuse once. Killer, room and weapon all have to be right.</li>
     </ol>
   );

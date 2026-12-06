@@ -12,7 +12,7 @@
 // That makes it polynomial and exact at once. tests/bruteforce.test.ts checks
 // the claim the slow way: enumerate every possible night and compare.
 
-import { isStatement, type Answer, type Clue, type Statement, type World } from './model';
+import { isStatement, type Answer, type Clue, type Secret, type Statement, type World } from './model';
 
 /** Can one person get through the night, staying inside `allowed` each slot? */
 function walkExists(
@@ -52,6 +52,7 @@ export function solve(world: World, clues: readonly Clue[]): Answer[] {
   let weaponMask = (1 << world.weapons) - 1;
   const statements: Statement[][] = [];
   for (let s = 0; s < world.suspects; s++) statements.push([]);
+  const secrets: Secret[] = [];
 
   for (const clue of clues) {
     switch (clue.kind) {
@@ -82,6 +83,9 @@ export function solve(world: World, clues: readonly Clue[]): Answer[] {
       case 'trace':
         weaponMask &= ~(1 << clue.weapon);
         break;
+      case 'secret':
+        secrets.push(clue);
+        break;
       default:
         statements[clue.speaker]!.push(clue);
     }
@@ -95,26 +99,44 @@ export function solve(world: World, clues: readonly Clue[]): Answer[] {
     // The killer lies at least once, so someone who said nothing cannot be it.
     if (lies.length === 0) continue;
 
-    // Everyone else is telling the truth.
-    const allowed = base.map((row) => row.slice());
-    for (const clue of clues) {
-      if (!isStatement(clue) || clue.speaker === killer) continue;
-      const here = 1 << clue.room;
-      allowed[clue.speaker]![clue.slot]! &= here;
-      if (clue.kind === 'sawOther') allowed[clue.other]![clue.slot]! &= here;
-      if (clue.kind === 'sawNobody') {
+    // Each secret was done by one innocent person, alone. Who is not known,
+    // so every way of handing the secrets out is tried. That fixes one more
+    // person per secret, and excuses what they say about that hour; it still
+    // ties no two people's evenings together, so the rest is as before.
+    const nights: number[][][] = [];
+    for (const thieves of handOut(secrets.length, world.suspects, killer)) {
+      const allowed = base.map((row) => row.slice());
+      secrets.forEach((secret, i) => {
         for (let s = 0; s < world.suspects; s++) {
-          if (s !== clue.speaker) allowed[s]![clue.slot]! &= ~here;
+          allowed[s]![secret.slot]! &= s === thieves[i] ? 1 << secret.room : ~(1 << secret.room);
+        }
+      });
+      const excused = (clue: Statement) =>
+        secrets.some((secret, i) => thieves[i] === clue.speaker && secret.slot === clue.slot);
+      // Everyone else is telling the truth.
+      for (const clue of clues) {
+        if (!isStatement(clue) || clue.speaker === killer || excused(clue)) continue;
+        const here = 1 << clue.room;
+        allowed[clue.speaker]![clue.slot]! &= here;
+        if (clue.kind === 'sawOther') allowed[clue.other]![clue.slot]! &= here;
+        if (clue.kind === 'sawNobody') {
+          for (let s = 0; s < world.suspects; s++) {
+            if (s !== clue.speaker) allowed[s]![clue.slot]! &= ~here;
+          }
         }
       }
+      nights.push(allowed);
     }
 
     for (let room = 0; room < world.rooms; room++) {
       if ((roomMask & (1 << room)) === 0) continue;
       let possible = false;
-      for (let slot = 0; slot < world.slots && !possible; slot++) {
-        if ((slotMask & (1 << slot)) === 0) continue;
-        possible = nightExists(world, allowed, barred, lies, killer, room, slot);
+      for (const allowed of nights) {
+        for (let slot = 0; slot < world.slots && !possible; slot++) {
+          if ((slotMask & (1 << slot)) === 0) continue;
+          possible = nightExists(world, allowed, barred, lies, killer, room, slot);
+        }
+        if (possible) break;
       }
       if (!possible) continue;
       for (let w = 0; w < world.weapons; w++) {
@@ -123,6 +145,22 @@ export function solve(world: World, clues: readonly Clue[]): Answer[] {
     }
   }
   return answers;
+}
+
+/**
+ * Every way of giving `count` secrets to suspects other than the killer. One
+ * person may be behind more than one. With no secrets there is exactly one
+ * way: nobody.
+ */
+function handOut(count: number, suspects: number, killer: number): number[][] {
+  if (count === 0) return [[]];
+  const out: number[][] = [];
+  for (const rest of handOut(count - 1, suspects, killer)) {
+    for (let s = 0; s < suspects; s++) {
+      if (s !== killer) out.push([...rest, s]);
+    }
+  }
+  return out;
 }
 
 function nightExists(

@@ -4,6 +4,7 @@
 // beyond that definition, which is what makes agreeing with it worth something.
 
 import {
+  excused,
   holds,
   isStatement,
   type Answer,
@@ -59,7 +60,7 @@ export function bruteForce(world: World, clues: readonly Clue[]): Answer[] {
           for (const clue of statements) {
             const ok = holds(clue, truth, world);
             if (clue.speaker === killer) lied = lied || !ok;
-            else honest = honest && ok;
+            else if (!excused(clue, clues, truth, world)) honest = honest && ok;
           }
           if (honest && lied) found.add(`${killer},${murderRoom},${weapon}`);
         }

@@ -143,6 +143,7 @@ function renderFiles(
   const forensics: string[] = [];
   let scene: number | null = null;
   const traces: string[] = [];
+  const missing: string[] = [];
   let window = '';
   let wound = '';
   for (const clue of clues) {
@@ -202,6 +203,11 @@ function renderFiles(
       case 'wound':
         wound = fill(pick(rng, templates.wound), { wound: setting.wounds[clue.weaponClass]!.wound });
         break;
+      case 'secret':
+        missing.push(
+          `${capital(setting.secrets[clue.item]!)} went missing from the ${words.bare(clue.room)} at ${words.time(clue.slot)}. Whoever took it was alone there, and is not the killer.`,
+        );
+        break;
       case 'trace':
         traces.push(
           fill(pick(rng, templates.trace), {
@@ -220,6 +226,7 @@ function renderFiles(
   if (window) forensics.push(window);
   if (wound) forensics.push(wound);
   forensics.push(...traces);
+  forensics.push(...missing);
 
   timed.sort((a, b) => a.at - b.at || a.kind - b.kind || a.line.text.localeCompare(b.line.text));
 
@@ -305,6 +312,10 @@ function renderExplanation(
           emit(`The wound was made by ${setting.wounds[clue.weaponClass]!.short}.`);
         } else if (clue.kind === 'trace') {
           clean.push(`the ${setting.weapons[clue.weapon]!.name}`);
+        } else if (clue.kind === 'secret') {
+          emit(
+            `${capital(setting.secrets[clue.item]!)} was taken from ${w.room(clue.room)} at ${w.time(clue.slot)} by someone alone there, who may lie about that hour.`,
+          );
         }
         break;
       }
@@ -403,6 +414,25 @@ function renderExplanation(
           );
         }
         break;
+      case 'thief': {
+        const secret = clues[step.clue]!;
+        if (secret.kind === 'secret') {
+          const who = w.name(step.suspect);
+          emit(
+            `Only ${who} could have been in ${w.room(secret.room)} at ${w.time(secret.slot)}, so ${who} took ${setting.secrets[secret.item]}. ${capital(w.he(step.suspect))} is not the killer, but what ${w.he(step.suspect)} says about ${w.time(secret.slot)} cannot be trusted.`,
+          );
+        }
+        break;
+      }
+      case 'noThief': {
+        const secret = clues[step.clue]!;
+        if (secret.kind === 'secret') {
+          emit(
+            `Then nobody innocent could have taken ${setting.secrets[secret.item]} from ${w.room(secret.room)} at ${w.time(secret.slot)}, and somebody innocent did.`,
+          );
+        }
+        break;
+      }
       case 'weapon':
         if (clean.length > 0) {
           const found = clean.length === 1 ? 'was found clean' : 'were all found clean';

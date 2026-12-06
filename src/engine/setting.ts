@@ -6,6 +6,7 @@
 
 import names from '../data/names.json';
 import rooms from '../data/rooms.json';
+import secretItems from '../data/secrets.json';
 import weapons from '../data/weapons.json';
 import { SIZES, type Difficulty, type World } from './model';
 import { int, mulberry32, shuffle, type Rng } from './rng';
@@ -42,6 +43,8 @@ export interface Setting {
   doors: [number, number][];
   weapons: Weapon[];
   wounds: { wound: string; short: string }[];
+  /** Things that can go missing on the night, for the secrets. */
+  secrets: string[];
   /** The hour each slot stands for, on a 24-hour clock. The last is 11 pm. */
   hours: number[];
   world: World;
@@ -115,6 +118,7 @@ export function buildSetting(settingSeed: number, difficulty: Difficulty): Setti
     .slice(0, largest.weapons)
     .map((w) => ({ name: w.name, class: classIndex.get(w.class)!, place: w.place }));
 
+  const missing = shuffle(rng, secretItems.items);
   const suspects = cast.slice(0, size.suspects);
   const houseRooms = house.slice(0, size.rooms);
   const caseWeapons = things.slice(0, size.weapons);
@@ -142,6 +146,7 @@ export function buildSetting(settingSeed: number, difficulty: Difficulty): Setti
     doors,
     weapons: caseWeapons,
     wounds: weapons.classes.map((c) => ({ wound: c.wound, short: c.short })),
+    secrets: missing,
     hours,
     world: {
       suspects: size.suspects,

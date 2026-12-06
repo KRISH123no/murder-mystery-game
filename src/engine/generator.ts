@@ -21,6 +21,7 @@
 import { rate, type Deduction } from './difficulty';
 import {
   DEPTH,
+  excused,
   holds,
   isExactly,
   isStatement,
@@ -101,10 +102,12 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
   const rng = mulberry32(usedSeed);
 
   const truth = buildTruth(rng, setting);
-  const pool = buildPool(rng, setting, truth);
+  // Impossible cases carry a secret: someone innocent who lies to hide it.
+  const pool = buildPool(rng, setting, truth, difficulty === 'impossible' ? 1 : 0);
+  if (pool === null) return { case: null, rejection: 'unreachable', tier: null };
 
   // If even every true clue at once leaves a doubt, no subset will do better.
-  if (!isExactly(solve(world, [...pool.anchors, ...pool.statements, ...pool.evidence]), truth)) {
+  if (!isExactly(solve(world, [...pool.forced, ...pool.anchors, ...pool.statements, ...pool.evidence]), truth)) {
     return { case: null, rejection: 'ambiguous', tier: null };
   }
 
@@ -112,7 +115,7 @@ export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSee
   const ordered = order(rng, pool, wanted);
 
   // Add until the answer is exactly the truth.
-  const chosen: Clue[] = pool.anchors.slice();
+  const chosen: Clue[] = [...pool.forced, ...pool.anchors];
   const anchored = chosen.length;
   let closed = isExactly(solve(world, chosen), truth);
   for (const clue of ordered) {
@@ -228,6 +231,8 @@ function walkThrough(rng: Rng, world: World, slot: number, room: number): number
 // ----------------------------------------------------------------- the pool
 
 interface Pool {
+  /** Evidence every case of this kind must carry: the secrets. */
+  forced: Evidence[];
   /** One line per suspect, always in the case. The killer's is the alibi. */
   anchors: Statement[];
   statements: Statement[];
@@ -248,7 +253,7 @@ function truthful(world: World, truth: Truth, speaker: number, slot: number): St
   return out;
 }
 
-function buildPool(rng: Rng, setting: Setting, truth: Truth): Pool {
+function buildPool(rng: Rng, setting: Setting, truth: Truth, secrets: number): Pool | null {
   const { world } = setting;
   const { killer, murderRoom, murderSlot } = truth;
   const anchors: Statement[] = [];
@@ -277,10 +282,37 @@ function buildPool(rng: Rng, setting: Setting, truth: Truth): Pool {
     secondLie = pick(rng, beside);
   }
 
+  // The secrets. Each is something an innocent person did alone in one room
+  // at one hour, away from the murder. They lie about that hour, and only that
+  // hour; everything else they say is true.
+  const forced: Evidence[] = [];
+  const thiefLie = new Map<number, Statement>();
+  for (let n = 0; n < secrets; n++) {
+    const options: { thief: number; slot: number }[] = [];
+    for (let s = 0; s < world.suspects; s++) {
+      if (s === killer || thiefLie.has(s)) continue;
+      for (let slot = 0; slot < world.slots; slot++) {
+        if (slot === murderSlot) continue;
+        const room = truth.loc[s]![slot]!;
+        const alone = truth.loc.every((path, o) => o === s || path[slot] !== room);
+        if (alone) options.push({ thief: s, slot });
+      }
+    }
+    if (options.length === 0) return null;
+    const { thief, slot } = pick(rng, options);
+    const room = truth.loc[thief]![slot]!;
+    forced.push({ kind: 'secret', room, slot, item: n });
+    const wrong: number[] = [];
+    for (let r = 0; r < world.rooms; r++) if (r !== room) wrong.push(r);
+    thiefLie.set(thief, { kind: 'selfLoc', speaker: thief, room: pick(rng, wrong), slot });
+  }
+
   for (let speaker = 0; speaker < world.suspects; speaker++) {
     const said: Statement[] = [];
+    const lie = thiefLie.get(speaker);
     for (let slot = 0; slot < world.slots; slot++) {
       if (speaker === killer && slot === murderSlot) continue;
+      if (lie !== undefined && slot === lie.slot) continue;
       if (speaker === killer && slot === secondLie) {
         const wrong: number[] = [];
         for (let r = 0; r < world.rooms; r++) if (r !== truth.loc[killer]![slot]) wrong.push(r);
@@ -291,6 +323,10 @@ function buildPool(rng: Rng, setting: Setting, truth: Truth): Pool {
     }
     if (speaker === killer) {
       anchors.push(alibi);
+      statements.push(...said);
+    } else if (lie !== undefined) {
+      // Their lie is their line that always stays.
+      anchors.push(lie);
       statements.push(...said);
     } else {
       const anchor = pick(rng, said);
@@ -341,12 +377,16 @@ function buildPool(rng: Rng, setting: Setting, truth: Truth): Pool {
   for (const clue of evidence) {
     if (!holds(clue, truth, world)) throw new Error(`false evidence in the pool: ${clue.kind}`);
   }
+  for (const clue of forced) {
+    if (!holds(clue, truth, world)) throw new Error('a secret in the pool is false');
+  }
   for (const clue of [...anchors, ...statements]) {
-    if (clue.speaker !== killer && !holds(clue, truth, world)) {
+    const allowed = clue.speaker === killer || excused(clue, forced, truth, world);
+    if (!allowed && !holds(clue, truth, world)) {
       throw new Error('an innocent statement in the pool is false');
     }
   }
-  return { anchors, statements, evidence };
+  return { forced, anchors, statements, evidence };
 }
 
 // ------------------------------------------------------------- filling out
@@ -450,7 +490,9 @@ function fillOut(
   const target = lines(killer);
   for (const speaker of innocents) {
     const removable = chosen
+      // The lie that hides a secret is what makes the secret matter; it stays.
       .filter((c): c is Statement => isStatement(c) && c.speaker === speaker)
+      .filter((c) => !excused(c, chosen, truth, world))
       .sort((a, b) => Number(atDeath(a.slot)) - Number(atDeath(b.slot)));
     for (const clue of removable) {
       if (lines(speaker) <= Math.max(1, target)) break;

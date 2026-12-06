@@ -21,7 +21,15 @@
 // disagree. The steps that led to the answer are returned in order, and that
 // list is the solution the player is shown.
 
-import { isStatement, type Answer, type Clue, type Statement, type Tier, type World } from './model';
+import {
+  isStatement,
+  type Answer,
+  type Clue,
+  type Secret,
+  type Statement,
+  type Tier,
+  type World,
+} from './model';
 
 export type Deduction =
   | { kind: 'clue'; clue: number }
@@ -41,7 +49,11 @@ export type Deduction =
   | { kind: 'noLie'; suspect: number }
   | { kind: 'room'; room: number; killer: number }
   | { kind: 'notRoom'; room: number; killer: number }
-  | { kind: 'weapon'; weapon: number };
+  | { kind: 'weapon'; weapon: number }
+  /** Only this person could have been there, so they did the secret. */
+  | { kind: 'thief'; clue: number; suspect: number }
+  /** Nobody could have done the secret, or only the killer could. */
+  | { kind: 'noThief'; clue: number };
 
 export interface Rating {
   tier: Tier;
@@ -70,6 +82,9 @@ interface Notebook {
   used: boolean[];
   /** The step at which this notebook contradicted itself. */
   dead: number;
+  /** Per secret, in order: who did it, once known, and the step that showed it. */
+  thief: number[];
+  thiefStep: number[];
 }
 
 const NONE = -1;
@@ -80,6 +95,7 @@ class Reasoner {
   private readonly barred: number[];
   private readonly barredBy: number[][];
   private readonly statements: { index: number; clue: Statement }[] = [];
+  private readonly secrets: { index: number; clue: Secret }[] = [];
 
   constructor(
     private readonly world: World,
@@ -97,6 +113,7 @@ class Reasoner {
     for (let t = 0; t < world.slots; t++) this.barredBy.push([]);
     clues.forEach((clue, index) => {
       if (isStatement(clue)) this.statements.push({ index, clue });
+      if (clue.kind === 'secret') this.secrets.push({ index, clue });
     });
   }
 
@@ -127,6 +144,8 @@ class Reasoner {
       killerStep: NONE,
       used: new Array<boolean>(clues.length).fill(false),
       dead: NONE,
+      thief: this.secrets.map(() => NONE),
+      thiefStep: this.secrets.map(() => NONE),
     };
     clues.forEach((clue, index) => {
       if (isStatement(clue)) return;
@@ -182,6 +201,8 @@ class Reasoner {
       killerStep: book.killerStep,
       used: book.used.slice(),
       dead: book.dead,
+      thief: book.thief.slice(),
+      thiefStep: book.thiefStep.slice(),
     };
   }
 
@@ -362,6 +383,9 @@ class Reasoner {
       if (speaker === book.killer) continue;
       const found = this.refutation(book, clue);
       if (found === null) continue;
+      // Whoever did a secret may lie about its hour. Until it is clear who
+      // that was, a false word about that hour proves nothing.
+      if (this.excusable(book, clue)) continue;
       if (book.cleared[speaker] !== NONE) {
         // Someone we are treating as honest has said something impossible.
         book.dead = this.add(
@@ -499,10 +523,79 @@ class Reasoner {
     for (const { index, clue } of this.statements) {
       const why = book.cleared[clue.speaker]!;
       if (why === NONE || book.used[index]) continue;
+      // Not yet: they may be the one with a secret at this hour.
+      if (this.excusable(book, clue)) continue;
       book.used[index] = true;
       const step = this.add({ kind: 'trust', clue: index }, [why]);
       if (this.write(book, clue, step)) changed = true;
     }
+    return changed;
+  }
+
+  /**
+   * Could this statement be an innocent person's lie about a secret? Only if
+   * it is about a secret's hour and its speaker is, or may yet turn out to
+   * be, the one who did it.
+   */
+  private excusable(book: Notebook, clue: Statement): boolean {
+    return this.secrets.some(({ clue: secret }, i) => {
+      if (secret.slot !== clue.slot) return false;
+      if (book.thief[i] !== NONE) return book.thief[i] === clue.speaker;
+      return (
+        clue.speaker !== book.killer && book.ex[clue.speaker]![secret.slot]![secret.room] === NONE
+      );
+    });
+  }
+
+  /**
+   * Work out who did each secret. It was one person, alone, and not the
+   * killer: so if only one person could have been in that room at that hour,
+   * it was them, and nobody else was there.
+   */
+  private findThieves(book: Notebook): boolean {
+    const { world } = this;
+    let changed = false;
+    this.secrets.forEach(({ index, clue: secret }, i) => {
+      if (book.dead !== NONE || book.thief[i] !== NONE) return;
+      const { room, slot } = secret;
+      let who = NONE;
+      let deps: number[] = [];
+      for (let s = 0; s < world.suspects; s++) {
+        if (this.isOnly(book, s, slot, room)) {
+          who = s;
+          deps = this.whyOnly(book, s, slot, room);
+          break;
+        }
+      }
+      if (who === NONE) {
+        const could: number[] = [];
+        for (let s = 0; s < world.suspects; s++) {
+          if (s !== book.killer && book.ex[s]![slot]![room] === NONE) could.push(s);
+        }
+        if (could.length > 1) return;
+        for (let s = 0; s < world.suspects; s++) {
+          if (could.includes(s)) continue;
+          deps.push(s === book.killer ? book.killerStep : book.ex[s]![slot]![room]!);
+        }
+        if (could.length === 0) {
+          book.dead = this.add({ kind: 'noThief', clue: index }, [...deps, this.clueStep[index]!]);
+          return;
+        }
+        who = could[0]!;
+      }
+      if (who === book.killer) {
+        book.dead = this.add({ kind: 'noThief', clue: index }, [...deps, book.killerStep, this.clueStep[index]!]);
+        return;
+      }
+      const step = this.add({ kind: 'thief', clue: index, suspect: who }, [...deps, this.clueStep[index]!]);
+      book.thief[i] = who;
+      book.thiefStep[i] = step;
+      this.only(book, who, slot, room, step);
+      for (let s = 0; s < world.suspects; s++) if (s !== who) this.rule(book, s, slot, room, step);
+      // The thief is innocent of the murder.
+      if (book.cleared[who] === NONE && book.killer === NONE) book.cleared[who] = step;
+      changed = true;
+    });
     return changed;
   }
 
@@ -574,6 +667,10 @@ class Reasoner {
         continue;
       }
       if (this.contradiction(book)) return;
+      if (this.findThieves(book)) {
+        if (book.dead !== NONE || this.contradiction(book)) return;
+        continue;
+      }
       if (this.checkStatements(book)) continue;
       if (book.dead !== NONE) return;
       if (this.trustCleared(book)) continue;

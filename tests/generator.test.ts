@@ -4,10 +4,12 @@ import { generateCase, type Case } from '../src/engine/generator';
 import {
   DEPTH,
   DIFFICULTIES,
+  excused,
   holds,
   isExactly,
   isStatement,
   obeysWorld,
+  thiefOf,
   SIZES,
   TIER_OF,
   type Difficulty,
@@ -62,16 +64,34 @@ for (const difficulty of DIFFICULTIES) {
       }
     });
 
-    it('never let an innocent lie or the evidence be wrong, and always catch the killer lying', () => {
+    it('let an innocent lie only about their own secret, never the evidence, and always catch the killer lying', () => {
       for (const c of cases) {
         expect(obeysWorld(c.truth, c.setting.world), `seed ${c.seed}`).toBe(true);
         let killerLied = false;
         for (const clue of c.clues) {
           const ok = holds(clue, c.truth, c.setting.world);
           if (isStatement(clue) && clue.speaker === c.truth.killer) killerLied = killerLied || !ok;
+          else if (isStatement(clue) && excused(clue, c.clues, c.truth, c.setting.world)) continue;
           else expect(ok, `seed ${c.seed}, a ${clue.kind} clue`).toBe(true);
         }
         expect(killerLied, `seed ${c.seed}`).toBe(true);
+      }
+    });
+
+    it(difficulty === 'impossible' ? 'all carry a secret, and its holder lies about it' : 'carry no secrets', () => {
+      for (const c of cases) {
+        const secrets = c.clues.filter((clue) => clue.kind === 'secret');
+        expect(secrets.length, `seed ${c.seed}`).toBe(difficulty === 'impossible' ? 1 : 0);
+        for (const secret of secrets) {
+          if (secret.kind !== 'secret') continue;
+          const thief = thiefOf(secret, c.truth, c.setting.world);
+          expect(thief, `seed ${c.seed}`).not.toBe(-1);
+          expect(thief).not.toBe(c.truth.killer);
+          const lie = c.clues.find(
+            (clue) => isStatement(clue) && clue.speaker === thief && clue.slot === secret.slot,
+          );
+          expect(lie && !holds(lie, c.truth, c.setting.world), `seed ${c.seed}`).toBe(true);
+        }
       }
     });
 

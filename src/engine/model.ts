@@ -87,6 +87,21 @@ export interface Trace {
   kind: 'trace';
   weapon: number;
 }
+/**
+ * Something else that happened that night: a theft, say. One person did it,
+ * alone, in this room at this hour, and that person is not the killer. They
+ * are innocent of the murder but have something to hide, so what they say
+ * about this hour may be a lie. The idea is from Mohr, Eger and Martens,
+ * "Eliminating the Impossible" (EXAG 2018), where witnesses with a secret of
+ * their own will not help the detective until it is uncovered.
+ */
+export interface Secret {
+  kind: 'secret';
+  room: number;
+  slot: number;
+  /** Index into the setting's list of secrets: what was taken or done. */
+  item: number;
+}
 
 // Statements. True unless the speaker is the killer.
 export interface SelfLoc {
@@ -109,7 +124,7 @@ export interface SawNobody {
   slot: number;
 }
 
-export type Evidence = Cctv | Keycard | NoEntry | DeathWindow | Scene | Wound | Trace;
+export type Evidence = Cctv | Keycard | NoEntry | DeathWindow | Scene | Wound | Trace | Secret;
 export type Statement = SelfLoc | SawOther | SawNobody;
 export type Clue = Evidence | Statement;
 
@@ -176,6 +191,10 @@ export function holds(clue: Clue, truth: Truth, world: World): boolean {
       return world.weaponClass[truth.weapon] === clue.weaponClass;
     case 'trace':
       return truth.weapon !== clue.weapon;
+    case 'secret': {
+      const thief = thiefOf(clue, truth, world);
+      return thief !== -1 && thief !== truth.killer;
+    }
     case 'selfLoc':
       return at(clue.speaker, clue.slot) === clue.room;
     case 'sawOther':
@@ -187,6 +206,32 @@ export function holds(clue: Clue, truth: Truth, world: World): boolean {
       }
       return true;
   }
+}
+
+/** The one person in the room at the secret's hour, or -1 if it was not exactly one. */
+export function thiefOf(secret: Secret, truth: Truth, world: World): number {
+  let found = -1;
+  for (let s = 0; s < world.suspects; s++) {
+    if (truth.loc[s]![secret.slot] !== secret.room) continue;
+    if (found !== -1) return -1;
+    found = s;
+  }
+  return found;
+}
+
+/**
+ * May this statement be false without its speaker being the killer? Only if
+ * the speaker did one of the night's secrets and the statement is about that
+ * hour.
+ */
+export function excused(statement: Statement, clues: readonly Clue[], truth: Truth, world: World): boolean {
+  if (statement.speaker === truth.killer) return false;
+  return clues.some(
+    (clue) =>
+      clue.kind === 'secret' &&
+      clue.slot === statement.slot &&
+      thiefOf(clue, truth, world) === statement.speaker,
+  );
 }
 
 /** Does this timeline obey the house: one room per slot, doors only? */

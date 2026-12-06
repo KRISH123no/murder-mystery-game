@@ -69,7 +69,7 @@ describe('the exact solver against brute force', () => {
   // Random small houses, random nights, and clue sets with deliberate rubbish
   // in them: lies from people who are not the killer, evidence left out. The
   // solver has to give exactly the answers that enumerating every night does.
-  it('gives the same answers on 300 random clue sets', () => {
+  it('gives the same answers on 600 random clue sets, some with secrets', () => {
     const rng = mulberry32(20261114);
     const shapes: World[] = [
       row,
@@ -77,12 +77,15 @@ describe('the exact solver against brute force', () => {
       { suspects: 3, rooms: 4, slots: 3, weapons: 2, adjacent: [0b0010, 0b1101, 0b0010, 0b0010], weaponClass: [0, 0] },
       { suspects: 2, rooms: 3, slots: 4, weapons: 3, adjacent: [0b010, 0b101, 0b010], weaponClass: [0, 1, 1] },
     ];
-    for (let round = 0; round < 300; round++) {
+    let withSecrets = 0;
+    for (let round = 0; round < 600; round++) {
       const world = pick(rng, shapes);
       const truth = randomNight(rng, world);
       const clues = randomClues(rng, world, truth);
+      if (clues.some((c) => c.kind === 'secret')) withSecrets++;
       expect(solve(world, clues).sort(byAnswer), `round ${round}`).toEqual(bruteForce(world, clues));
     }
+    expect(withSecrets).toBeGreaterThan(100);
   });
 });
 
@@ -130,6 +133,17 @@ function randomClues(rng: () => number, world: World, truth: Truth): Clue[] {
     const to = from + int(rng, world.slots - from);
     const clue: Clue = { kind: 'noEntry', room: r, from, to };
     if (holds(clue, truth, world)) maybe(clue, 0.5);
+  }
+  // Now and then a secret: whoever was alone in some room at some hour, if
+  // that was not the killer. Their statements about that hour are excused.
+  for (let tries = 0; tries < 2; tries++) {
+    if (rng() < 0.5) continue;
+    const slot = int(rng, world.slots);
+    const room = int(rng, world.rooms);
+    const secret: Clue = { kind: 'secret', room, slot, item: 0 };
+    if (holds(secret, truth, world) && !clues.some((c) => c.kind === 'secret' && c.slot === slot)) {
+      clues.push(secret);
+    }
   }
   maybe({ kind: 'scene', room: truth.murderRoom }, 0.6);
   maybe({ kind: 'deathWindow', from: truth.murderSlot, to: Math.min(world.slots - 1, truth.murderSlot + 1) }, 0.6);
