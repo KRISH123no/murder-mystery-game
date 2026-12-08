@@ -41,11 +41,5 @@
   "trace": [
     "The {weapon} was found clean, {place}.",
     "The {weapon} was {place}, clean and undisturbed."
-  ],
-  "brief": [
-    "{victim} was found dead in the {room} {night}. {count} people were in the house."
-  ],
-  "briefMoved": [
-    "{victim} was found dead {night}. The body had been moved, so the room is yours to work out. {count} people were in the house."
   ]
 }

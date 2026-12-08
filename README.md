@@ -113,6 +113,14 @@ tries every way of handing the secret out, and agrees with a brute-force check o
 over a hundred of them with secrets; the reasoning one will not trust or accuse anyone over a
 statement about a secret hour until it can show who the thief was, and says how it knows.
 
+**Every case opens with a story, and the story is never evidence.** Who the victim was, why
+everyone was in the house, the weather, how the evening went, and who found the body in the
+morning. It is drawn from its own seed, apart from the one that builds the murder, so it cannot
+move a clue, and a test checks it never names a suspect, a room or an hour. Each part walks round
+its own list in a fixed shuffled order, one entry a day: a victim comes back after 64 days, never
+sooner, and since the lists are all different lengths, never with the same story. Lines that
+belong to a time of year (Diwali, the monsoon, the first cold) only turn up in their months.
+
 ## Three things that were not obvious
 
 **More clues can mean more answers.** Normally a clue can only narrow things. But a statement is
@@ -208,8 +216,10 @@ I wrote a spec before writing code. Four things in it did not survive.
   is the right trade against having a server, but it is not enforcement.
 - **Explanations are long on purpose at the top.** Folding the suppositions keeps them readable,
   but an Impossible explanation is still a proof, and reads like one.
-- **The sentences are templates.** Three or four ways of saying each kind of thing. After a week
-  you will recognise them.
+- **The statements are templates.** Three or four ways of saying each kind of thing. After a week
+  you will recognise them. The openings last longer — 64 victims, 40 portraits, 34 occasions,
+  34 evenings — but they are written lines, not generated ones, and a daily player will meet each
+  of them again within a year or so.
 - **The archive goes back to 1 January 2026, before the game existed.** Those dates have cases
   because every date does; nobody played them on the day.
 - **Streaks and stats live in one browser.** A different device starts from zero.

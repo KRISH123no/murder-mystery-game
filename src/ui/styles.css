@@ -318,6 +318,12 @@ a.tier:hover {
   font-size: 19px;
 }
 
+.brief p.story {
+  margin-bottom: 12px;
+  font-style: italic;
+  color: var(--faded);
+}
+
 .brief strong {
   font-weight: 400;
   font-size: 23px;

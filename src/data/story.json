@@ -1,0 +1,637 @@
+{
+  "_note": "The opening of each case. None of it is evidence: it never names a suspect, a room or an hour, so it cannot contradict a clue or point at anyone. {name} is the victim; {when} is when the body was found; {he} {He} {his} {His} {him} {self} follow the victim's pronoun. An entry may be {text, months}: it is only used in those months of the real calendar date.",
+  "victims": [
+    {
+      "title": "Mr.",
+      "surname": "Rao",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Mehta",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Kapoor",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Sen",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Iyer",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "D'Souza",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Bose",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Chaudhary",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Nair",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Malhotra",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Fernandes",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Thakur",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Banerjee",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Qureshi",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Pillai",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Shekhawat",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Agarwal",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Bhatt",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Chatterjee",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Desai",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Gill",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Hegde",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Joshi",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Kulkarni",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Lobo",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Menon",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Naidu",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Oberoi",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Patil",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Reddy",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Saxena",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Trivedi",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Verma",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Walia",
+      "pronoun": "she"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Zaidi",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Ahluwalia",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Bhatia",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Contractor",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Dutta",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Gokhale",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Hussain",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Jadeja",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Kamath",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Lal",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Mistry",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Mukherjee",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Narang",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Pandit",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Rathore",
+      "pronoun": "she"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Sethi",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Tandon",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Vaid",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Wadia",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Ghosh",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Khanna",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Mathur",
+      "pronoun": "he"
+    },
+    {
+      "title": "Dr.",
+      "surname": "Rizvi",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Sodhi",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Sahni",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Bhandari",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Engineer",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Kamat",
+      "pronoun": "she"
+    },
+    {
+      "title": "Mr.",
+      "surname": "Dhillon",
+      "pronoun": "he"
+    },
+    {
+      "title": "Mrs.",
+      "surname": "Varghese",
+      "pronoun": "she"
+    }
+  ],
+  "portraits": [
+    "{name} had run the family tea business for forty years and never once taken a holiday.",
+    "{name} had made a fortune in cement and spent the last ten years deciding who should not get any of it.",
+    "{name} kept every letter {he} had ever received, filed by date, and read some of them aloud when {he} was angry.",
+    "{name} had bought the house at an auction in 1987 and still talked about the bargain.",
+    "{name} lent money to half the town and remembered every rupee of it.",
+    "{name} had been a famous host once. Lately the invitations went out less often, and fewer people came.",
+    "{name} had outlived two business partners and quarrelled with a third.",
+    "{name} liked to say that {he} trusted nobody, and the household had stopped arguing.",
+    "{name} owned four buildings in the old city and collected the rents in person.",
+    "{name} had come back after twenty years abroad and found the family had managed very well without {him}.",
+    "{name} gave generously to the temple and to the school, and very little to anyone at home.",
+    "{name} had a sharp tongue and a long memory, which is a dangerous pair.",
+    "{name} had sold the printing press last spring and seemed, for the first time, to have nothing to do.",
+    "{name} collected clocks. There were thirty-one in the house, and {he} wound every one of them on Sundays.",
+    "{name} had been ill in the winter and had come out of it changed: quieter, and asking questions.",
+    "{name} kept the household accounts {self}, down to the price of onions.",
+    "{name} had written a memoir that nobody had been allowed to read.",
+    "{name} had kept the same car, the same tailor and the same opinions since 1979.",
+    "{name} had a habit of changing {his} mind about important things after dinner.",
+    "{name} was generous with advice and mean with everything else.",
+    "{name} had spent a lifetime building up a jewellery shop on the main road and would not hear of selling it.",
+    "{name} played cards every Thursday and had not lost a game, people said, in eleven years.",
+    "{name} had lately started carrying {his} keys on a string round {his} neck.",
+    "{name} knew the price of every piece of furniture in the house, and liked to say it out loud.",
+    "{name} had fallen out with {his} only brother over a strip of land and never made it up.",
+    "{name} was the last of a family that had once owned most of the street.",
+    "{name} believed in early nights, cold baths and never explaining {self}.",
+    "{name} kept a dog, a parrot and a grudge against nearly everybody.",
+    "{name} had won a lottery in 1995 and spent the years since suspecting everyone of wanting a share.",
+    "{name} had a laugh you could hear from the gate, and lately nobody had heard it.",
+    "{name} was proud of three things: the roses, the books, and never having been wrong.",
+    "{name} had taught at the college for thirty years and still marked everyone {he} met.",
+    "{name} had made money in shipping, lost it in films and made it again in property.",
+    "{name} wrote to the newspaper every week, and the newspaper printed about one letter in ten.",
+    "{name} had a soft spot for strays, people included, and a hard line on repayment.",
+    "{name} was known in the neighbourhood for an excellent table and a terrible temper.",
+    "{name} had started, that autumn, to give things away: a watch here, a painting there. Nobody knew why.",
+    "{name} had been married twice and was civil to neither family.",
+    "{name} had quietly paid for half the weddings in the family, and expected to be thanked at every one of them.",
+    "{name} had never thrown anything away, least of all a favour someone owed {him}."
+  ],
+  "occasions": [
+    "That week {he} had asked everyone to the house for {his} seventieth birthday.",
+    "{He} had invited them all to dinner, saying only that there was something to discuss.",
+    "The house was to be sold on Monday, and {he} had asked everyone to one last dinner in it.",
+    {
+      "text": "They had come for Diwali, as they did every year, though fewer of them wanted to.",
+      "months": [
+        10,
+        11
+      ]
+    },
+    "They had gathered on the anniversary of {his} old partner's death, a dinner nobody enjoyed.",
+    "{He} had called them together to hear the new will read in the morning.",
+    "Everyone was in town for a wedding and staying the night.",
+    "It was a small party for the opening of the new wing, which was not yet finished.",
+    "{He} had come home from hospital that week, and everyone had arrived to show they cared.",
+    "It was meant to be a quiet supper. Then everyone {he} had quarrelled with that year turned up.",
+    "{He} was retiring, and had asked a few people to dinner to say so properly.",
+    "It was the evening of the yearly card game, which had not been friendly for a long time.",
+    "There was to be an engagement announced at dinner. Whose, {he} had not said.",
+    "Everyone had come to see the painting {he} had just bought, said to be worth more than the house.",
+    "{He} had asked them all to stay the weekend, which {he} had never done before.",
+    {
+      "text": "It was Holi, and the colours were still on the steps when the evening began.",
+      "months": [
+        3
+      ]
+    },
+    "It was a farewell dinner: {he} was leaving for good on the Monday flight.",
+    "{He} had promised news about the business, and nobody wanted to miss it.",
+    "It was the first time in ten years the whole family had been under one roof.",
+    "They had gathered to settle the matter of the land, once and for all, over dinner.",
+    {
+      "text": "It was the night of the music evening {he} held every winter, with the same three songs.",
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ]
+    },
+    "Everybody had come for the launch of {his} memoir, which turned out not to be ready.",
+    "It was {his} birthday. {He} had told everyone not to bring a present, and then noted who hadn't.",
+    {
+      "text": "It was the evening of the mango party, a tradition older than anyone at the table.",
+      "months": [
+        5,
+        6,
+        7
+      ]
+    },
+    "{He} had asked everybody over to look at the plans for a new house, and to hear who would live in it.",
+    "It was meant to make peace after a bad year. The seating plan alone had taken a week.",
+    "They had come to celebrate a court case won after nine years.",
+    "{He} had invited everyone to watch the eclipse from the roof, though cloud came over by dark.",
+    "It was the night of the yearly accounts, when {he} went through every debt owed to {him}, aloud.",
+    "They had come to hear the letters of {his} late sister, found that month in a trunk.",
+    {
+      "text": "It was Christmas, and {he} had put up the same paper star {he} had put up for forty years.",
+      "months": [
+        12
+      ]
+    },
+    "It was the eve of {his} trip to the hills, and {he} wanted everything settled before {he} left.",
+    "The Eid dinner had gone on longer than anyone planned.",
+    "{He} had sent for them all with two days' notice and no reason given."
+  ],
+  "evenings": [
+    "Over dinner {he} tapped a glass and said there would be changes in the morning. Nobody asked what kind.",
+    "Halfway through the meal {he} left the table without a word and came back smiling.",
+    "Voices were raised at least twice that evening. Afterwards everyone said it was nothing.",
+    "{He} was unusually pleasant all evening, which worried people more than shouting would have.",
+    "A glass broke before the soup. {He} said it was a bad sign and seemed pleased about it.",
+    "{He} raised a toast to the people who would be surprised tomorrow, and would not explain.",
+    "Nobody ate much. The food was good; the company was not.",
+    "{He} spent the evening going through a thick envelope and putting it away whenever anyone came near.",
+    "At dinner {he} told a story about each guest. None of them were kind.",
+    "The dog would not settle all evening and barked at nothing.",
+    "{He} announced that {he} had found out who had been lying to {him}, and then changed the subject.",
+    "There was an argument about money before the sweets came out. There was always an argument about money.",
+    "{He} asked, quite casually, who in the house had a key to the cupboard where the papers were kept.",
+    "Somebody laughed at the wrong moment, and the evening never quite recovered.",
+    "{He} said goodnight to everyone by name, early, and then did not go to bed.",
+    "{He} handed out small presents after dinner. Some people got more than others, and everybody noticed.",
+    "A letter came by hand after dark. {He} read it twice, folded it small and said nothing.",
+    "Dessert was eaten in silence after {he} mentioned, very lightly, the police.",
+    "{He} came back from a long phone call to Bombay in a very good mood, which nobody liked.",
+    "Someone's car was blocking the gate, and {he} made a scene about it in front of everybody.",
+    "{He} asked everybody to sign a guest book {he} had never kept before.",
+    "Twice that evening {he} said it would be the last dinner of its kind. People took it as a threat.",
+    "{He} spent the evening reminding everyone what they owed {him}, in money or otherwise.",
+    "A photograph had gone from the wall, and {he} asked about it all evening.",
+    "{He} made a short speech about honesty that seemed to be meant for somebody in particular.",
+    "The evening began politely, which was the last polite thing about it.",
+    "{He} kept checking the time, as if waiting for someone who never came.",
+    "Over coffee {he} mentioned a new medical report, and the table went quiet.",
+    "{He} played the same record three times in a row and dared anyone to object.",
+    "Someone had been through the drawers of {his} writing desk that afternoon, and {he} said so loudly.",
+    "{He} talked all evening about selling up and moving to the hills. Nobody believed it, and everybody worried.",
+    "There was a quarrel over the seating, and a worse one over the wine.",
+    "{He} asked every guest the same question: where they had been last Tuesday.",
+    "{He} said grace, which {he} had never done, and added a line at the end that nobody quite caught."
+  ],
+  "weather": [
+    {
+      "text": "It had rained since the afternoon, the kind of rain that makes a house feel smaller.",
+      "months": [
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "text": "The night was hot and still, and every window was open.",
+      "months": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "text": "Fog came up from the river after dark and sat against the windows.",
+      "months": [
+        12,
+        1,
+        2
+      ]
+    },
+    {
+      "text": "A cold wind rattled the shutters all evening.",
+      "months": [
+        12,
+        1,
+        2
+      ]
+    },
+    {
+      "text": "It was the last night of the monsoon, warm and loud with frogs.",
+      "months": [
+        9,
+        10
+      ]
+    },
+    {
+      "text": "The first cold of winter had come early.",
+      "months": [
+        11,
+        12
+      ]
+    },
+    {
+      "text": "A wedding band somewhere down the road played until late.",
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        3
+      ]
+    },
+    "The moon was full, and the lawn was almost as bright as day.",
+    {
+      "text": "Thunder had been promised all day and never quite arrived.",
+      "months": [
+        5,
+        6
+      ]
+    },
+    {
+      "text": "It was the hottest night of the year, and nobody slept well.",
+      "months": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "text": "A dust storm in the afternoon had left a fine layer on every sill.",
+      "months": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "text": "Firecrackers went off in the lanes long after dark.",
+      "months": [
+        10,
+        11,
+        12,
+        1
+      ]
+    },
+    "The night was clear and very quiet, the kind where you hear a gate from a long way off.",
+    {
+      "text": "Rain came in short, heavy bursts, then stopped as if listening.",
+      "months": [
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "text": "Mist sat low over the lawn, and the gate lamp made a small yellow room of it.",
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ]
+    },
+    {
+      "text": "It was a cool, damp night, and the house smelled of wet earth.",
+      "months": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "The temple bells stopped early, and the street went silent with them.",
+    {
+      "text": "The neem trees were in flower, and the whole street smelled bitter-sweet.",
+      "months": [
+        3,
+        4
+      ]
+    },
+    {
+      "text": "A koel called from the mango trees until it was fully dark.",
+      "months": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "text": "It was a mild evening, the first in weeks without a fan.",
+      "months": [
+        2,
+        3,
+        10,
+        11
+      ]
+    },
+    "The power went off once in the afternoon and came back for good before dark."
+  ],
+  "finders": [
+    "The woman who comes in to sweep found {him} {when}",
+    "The milkman found the gate open {when}, went in, and found {him}",
+    "The boy who brings the newspaper found {him} {when}",
+    "A man out for his early walk saw the front door open {when} and found {him}",
+    "The watchman from the next house noticed the open gate {when} and found {him}",
+    "The flower seller who comes every morning found {him} {when}",
+    "A taxi driver sent to take {him} to the early train found {him} {when}",
+    "The vegetable seller at the back door found {him} {when}",
+    "The man who comes to read the electricity meter found {him} {when}",
+    "The postman saw a light still on {when}, knocked, and found {him}"
+  ],
+  "when": [
+    "at six the next morning",
+    "just after dawn",
+    "early the next morning",
+    "at first light"
+  ]
+}

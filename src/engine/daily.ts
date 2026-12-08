@@ -68,13 +68,13 @@ export function dailyCase(date: string, difficulty: Difficulty): Case {
   const settingSeed = houseSeed(date);
   const skip = PRECOMPUTED[date]?.[difficulty];
   if (skip !== undefined) {
-    const attempt = attemptCase((seed + skip) >>> 0, difficulty, settingSeed);
+    const attempt = attemptCase((seed + skip) >>> 0, difficulty, settingSeed, caseNumber(date));
     if (attempt.case !== null) return { ...attempt.case, seed: seed >>> 0, attempts: skip + 1 };
   }
-  return generateCase(seed, difficulty, { settingSeed });
+  return generateCase(seed, difficulty, { settingSeed, day: caseNumber(date) });
 }
 
 /** The search, with the precomputed table ignored. For the precompute script. */
 export function searchDailyCase(date: string, difficulty: Difficulty): Case {
-  return generateCase(dailySeed(date, difficulty), difficulty, { settingSeed: houseSeed(date) });
+  return generateCase(dailySeed(date, difficulty), difficulty, { settingSeed: houseSeed(date), day: caseNumber(date) });
 }

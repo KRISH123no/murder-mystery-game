@@ -11,6 +11,7 @@ if (!DIFFICULTIES.includes(difficulty)) throw new Error(`unknown difficulty: ${d
 const c = generateCase(seed, difficulty);
 const { files } = c;
 console.log(`${files.title} — ${difficulty} (seed ${c.usedSeed}, ${c.attempts} attempt(s), tier ${c.tier})\n`);
+console.log(files.story, '\n');
 console.log(files.brief, '\n');
 console.log('STATEMENTS');
 for (const s of files.statements) console.log(`  ${s.name} (${s.about})\n    "${s.text}"`);

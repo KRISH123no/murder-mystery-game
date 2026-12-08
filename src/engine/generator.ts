@@ -83,11 +83,11 @@ export interface Attempt {
 export function generateCase(
   seed: number,
   difficulty: Difficulty,
-  options: { settingSeed?: number } = {},
+  options: { settingSeed?: number; day?: number } = {},
 ): Case {
   const settingSeed = options.settingSeed ?? seed;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const result = attemptCase((seed + attempt) >>> 0, difficulty, settingSeed);
+    const result = attemptCase((seed + attempt) >>> 0, difficulty, settingSeed, options.day);
     if (result.case !== null) {
       return { ...result.case, seed: seed >>> 0, attempts: attempt + 1 };
     }
@@ -96,8 +96,8 @@ export function generateCase(
 }
 
 /** One seed, one try. Exposed so verify.ts can count why seeds are rejected. */
-export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSeed: number): Attempt {
-  const setting = buildSetting(settingSeed, difficulty);
+export function attemptCase(usedSeed: number, difficulty: Difficulty, settingSeed: number, day?: number): Attempt {
+  const setting = buildSetting(settingSeed, difficulty, day);
   const { world } = setting;
   const rng = mulberry32(usedSeed);
 

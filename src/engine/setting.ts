@@ -10,6 +10,7 @@ import secretItems from '../data/secrets.json';
 import weapons from '../data/weapons.json';
 import { SIZES, type Difficulty, type World } from './model';
 import { int, mulberry32, shuffle, type Rng } from './rng';
+import { tellStory, type Story } from './story';
 
 export interface Suspect {
   name: string;
@@ -38,7 +39,8 @@ export interface Weapon {
 
 export interface Setting {
   victim: string;
-  night: string;
+  /** Who the victim was and how the evening went. Never evidence. */
+  story: Story;
   suspects: Suspect[];
   rooms: Room[];
   /** Pairs of room indices with a door between them. */
@@ -91,13 +93,21 @@ function usable(house: Room[]): boolean {
   return smallest.filter(isPlain).length >= 2 && smallest.some((room) => room.camera);
 }
 
-export function buildSetting(settingSeed: number, difficulty: Difficulty): Setting {
+/**
+ * `day` picks the story: Case No. 1 is day 1. Anything that is not a daily
+ * case passes nothing and gets the story for its seed.
+ */
+export function buildSetting(settingSeed: number, difficulty: Difficulty, day = settingSeed): Setting {
   const size = SIZES[difficulty];
   const largest = SIZES.hard;
   const rng = mulberry32(settingSeed);
 
-  const victim = names.victims[int(rng, names.victims.length)]!;
-  const night = names.nights[int(rng, names.nights.length)]!;
+  // These two draws once picked the victim and the night. The story has its
+  // own seed now, but the draws stay, so that every house, cast and murder is
+  // exactly what it was before.
+  rng();
+  rng();
+  const story = tellStory(day);
 
   let house = growHouse(rng, largest.rooms);
   while (!usable(house)) house = growHouse(rng, largest.rooms);
@@ -143,8 +153,8 @@ export function buildSetting(settingSeed: number, difficulty: Difficulty): Setti
   for (let t = 0; t < size.slots; t++) hours.push(LAST_HOUR - (size.slots - 1) + t);
 
   return {
-    victim: `${victim.title} ${victim.surname}`,
-    night,
+    victim: story.victim,
+    story,
     suspects,
     rooms: houseRooms,
     doors,

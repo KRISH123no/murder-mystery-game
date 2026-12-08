@@ -49,9 +49,11 @@ export function HowToPlay() {
         to write down where you think that person was, or to mark a claim as a lie. Tap a name to
         cross a suspect out. It is yours — the game never reads it.
       </p>
-      <h2>Three difficulties, one house</h2>
+      <h2>Four difficulties, one house</h2>
       <p>
-        Every day has an easy, a medium and a hard case in the same house with the same victim. On
+        Every day has an easy, a medium, a hard and an impossible case in the same house, with the
+        same victim and the same story. The story is never evidence: it names no suspect, room or
+        hour, so you can enjoy it without worrying it is a clue. On
         easy, one statement runs straight into one piece of evidence. On medium you have to follow
         somebody through the house for an hour or two first. On hard there is no direct catch at
         all: you have to suppose somebody is innocent, or guilty, and follow it until it breaks.

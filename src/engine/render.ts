@@ -36,6 +36,9 @@ export interface Line {
 
 export interface Files {
   title: string;
+  /** Who the victim was and how the evening went. */
+  story: string;
+  /** How the body was found, and how many were in the house. */
   brief: string;
   statements: StatementFile[];
   logs: LogLine[];
@@ -233,19 +236,16 @@ function renderFiles(
   timed.sort((a, b) => a.at - b.at || a.kind - b.kind || a.line.text.localeCompare(b.line.text));
 
   const count = COUNT[setting.suspects.length] ?? String(setting.suspects.length);
+  const { found } = setting.story;
   const brief =
     scene !== null
-      ? fill(pick(rng, templates.brief), {
-          victim: setting.victim,
-          room: words.bare(scene),
-          night: setting.night,
-          count,
-        })
-      : fill(pick(rng, templates.briefMoved), { victim: setting.victim, night: setting.night, count });
+      ? `${found} in the ${words.bare(scene)}.`
+      : `${found}. The body had been moved, so the room is yours to work out.`;
 
   return {
     title: `The ${setting.victim.split(' ').slice(1).join(' ')} house`,
-    brief: `${brief} Every one of them had a reason to want ${setting.victim} gone.`,
+    story: setting.story.opening,
+    brief: `${brief} ${count} people were in the house that night. Every one of them had a reason to want ${setting.victim} gone.`,
     statements,
     logs: timed.map((entry) => entry.line),
     forensics,

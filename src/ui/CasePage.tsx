@@ -178,6 +178,7 @@ function Investigation({
       )}
 
       <section className="card brief">
+        <p className="story">{files.story}</p>
         <p>
           <strong>The brief.</strong> {files.brief}{' '}
           <em>
