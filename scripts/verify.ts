@@ -37,7 +37,13 @@ for (const difficulty of DIFFICULTIES) {
   console.log(
     `  clues per case    ${(report.clues / count).toFixed(1)}, of which ${(report.core / count).toFixed(1)} are load-bearing`,
   );
-  if (report.valid !== report.cases || report.gaveUp > 0 || report.rejected.unrated > 0) failed = true;
+  // Unrated means the exact solver found one answer and the step-by-step
+  // reasoner could not reach it. Without secrets the two must agree, so any is
+  // a bug. With a secret (Impossible) the reasoner never guesses who the thief
+  // is, so some unique cases are beyond it; those seeds are thrown away and
+  // the player never sees one.
+  const unratedIsBug = difficulty !== 'impossible';
+  if (report.valid !== report.cases || report.gaveUp > 0 || (unratedIsBug && report.rejected.unrated > 0)) failed = true;
 }
 
 if (failed) {

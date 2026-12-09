@@ -910,8 +910,11 @@ class Reasoner {
 
 /**
  * Rate a case by the weakest kind of reasoning that solves it, and return that
- * reasoning. Null means no amount of it closed the case — which, for a case
- * the exact solver calls unique, would be a bug in one of the two.
+ * reasoning. Null means no amount of it closed the case. Without secrets, for a
+ * case the exact solver calls unique, that would be a bug in one of the two.
+ * With a secret it can happen honestly: the reasoner supposes who is innocent
+ * or guilty, never who the thief is, so a case that only opens once the thief
+ * is guessed is beyond it. The generator throws such a case away.
  */
 export function rate(
   world: World,

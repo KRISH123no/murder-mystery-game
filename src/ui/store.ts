@@ -25,7 +25,7 @@ export interface Progress {
   /** Seconds spent on the case so far. */
   elapsed: number;
   accused?: Answer;
-  /** The UTC date the accusation was made on. Only same-day solves feed the streak. */
+  /** The India date the accusation was made on. Only same-day solves feed the streak. */
   playedOn?: string;
   notebook: Notebook;
 }
@@ -68,24 +68,44 @@ export function clearSaved(): void {
   for (const listener of listeners) listener();
 }
 
-function load(): Saved {
-  if (saved !== null) return saved;
-  saved = {};
+/** What storage holds now, keeping only well-formed records. Null if it cannot be read. */
+function read(): Saved | null {
   try {
     const raw = localStorage.getItem(KEY);
     const parsed: unknown = raw === null ? {} : JSON.parse(raw);
+    const fresh: Saved = {};
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
       // Storage is the player's to edit, by hand or by a browser extension, so
       // a record is only kept if it has the shape the game relies on. Anything
       // else is dropped rather than allowed to crash a page later.
       for (const [key, value] of Object.entries(parsed)) {
-        if (isProgress(value)) saved[key] = value;
+        if (isProgress(value)) fresh[key] = value;
       }
     }
+    return fresh;
   } catch {
-    // Unreadable or unavailable: start empty and carry on.
+    return null;
   }
+}
+
+function load(): Saved {
+  if (saved === null) saved = read() ?? {};
   return saved;
+}
+
+function notify(): void {
+  version++;
+  for (const listener of listeners) listener();
+}
+
+// Another tab saved or cleared. Take its copy, so the pages here show it and
+// the next save here builds on it instead of writing an old copy over it.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== KEY && event.key !== null) return;
+    saved = read() ?? saved;
+    notify();
+  });
 }
 
 function persist(): void {
@@ -94,8 +114,7 @@ function persist(): void {
   } catch {
     // Nothing to do. The in-memory copy still works for this visit.
   }
-  version++;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 const keyOf = (date: string, difficulty: Difficulty) => `${date}:${difficulty}`;
@@ -105,7 +124,21 @@ export function getProgress(date: string, difficulty: Difficulty): Progress | un
 }
 
 export function putProgress(progress: Progress): void {
-  load()[keyOf(progress.date, progress.difficulty)] = progress;
+  // Read storage again first: another tab may have saved since this one
+  // loaded, and writing the whole map from an old copy would undo that.
+  // Records only this tab holds (storage full or blocked) are kept.
+  const all = { ...load(), ...(read() ?? {}) };
+  const key = keyOf(progress.date, progress.difficulty);
+  const before = all[key];
+  // A case closed in another tab stays closed; a timer still running here
+  // must not reopen it.
+  if (before !== undefined && before.status !== 'open' && progress.status === 'open') {
+    saved = all;
+    notify();
+    return;
+  }
+  all[key] = progress;
+  saved = all;
   persist();
 }
 

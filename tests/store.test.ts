@@ -64,4 +64,29 @@ describe('saved progress', () => {
     expect(store.allProgress()).toEqual([]);
     expect(data.has('casefile:v1')).toBe(false);
   });
+
+  it('does not write an old copy over what another tab saved', async () => {
+    const data = withStorage(JSON.stringify({ '2026-11-14:medium': good }));
+    const store = await import('../src/ui/store');
+    store.getProgress('2026-11-14', 'medium'); // this tab has loaded its copy
+    // Another tab closes a different case.
+    const other = { ...good, difficulty: 'hard', status: 'solved' };
+    data.set('casefile:v1', JSON.stringify({ '2026-11-14:medium': good, '2026-11-14:hard': other }));
+    // This tab saves its own case.
+    store.putProgress({ ...good, difficulty: 'easy', status: 'open' } as never);
+    const stored = JSON.parse(data.get('casefile:v1')!);
+    expect(Object.keys(stored).sort()).toEqual(['2026-11-14:easy', '2026-11-14:hard', '2026-11-14:medium']);
+  });
+
+  it('does not reopen a case another tab closed', async () => {
+    const open = { ...good, status: 'open', elapsed: 100 };
+    const data = withStorage(JSON.stringify({ '2026-11-14:medium': open }));
+    const store = await import('../src/ui/store');
+    store.getProgress('2026-11-14', 'medium');
+    data.set('casefile:v1', JSON.stringify({ '2026-11-14:medium': good }));
+    // A timer still running in this tab saves the case as open.
+    store.putProgress({ ...open, elapsed: 130 } as never);
+    expect(JSON.parse(data.get('casefile:v1')!)['2026-11-14:medium'].status).toBe('solved');
+    expect(store.getProgress('2026-11-14', 'medium')?.status).toBe('solved');
+  });
 });

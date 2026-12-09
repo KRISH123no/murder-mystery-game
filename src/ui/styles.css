@@ -266,6 +266,14 @@ a.tier:hover {
   text-decoration: none;
   color: var(--faded);
   line-height: 1;
+  /* A 24px arrow is too small to hit with a thumb; the padding widens the
+     target to 44px without moving the arrow. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px 0 -10px -10px;
 }
 
 .badge {
@@ -987,6 +995,17 @@ a.tier:hover {
   }
   .figure .value {
     font-size: 28px;
+  }
+  /* Six hours and the names must fit a 375px phone without sideways scrolling. */
+  .notebook table {
+    font-size: 14px;
+  }
+  .notebook thead th {
+    padding: 6px 2px;
+  }
+  .name,
+  .cell {
+    padding: 9px 3px;
   }
   .figure .label {
     font-size: 12.5px;
