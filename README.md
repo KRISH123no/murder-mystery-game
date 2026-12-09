@@ -141,24 +141,35 @@ will be wrong through no fault of their own.
 
 ## The numbers
 
-`npm run verify` generates 10,000 cases per difficulty and re-checks each one from scratch.
+`npm run verify` generates 10,000 cases per difficulty (500 for Impossible, which is slow to
+search) and re-checks each one from scratch. Last run 9 December 2026:
 
-| | Easy | Medium | Hard |
-|---|---:|---:|---:|
-| Cases with exactly one answer, the true one | 10,000 | 10,000 | 10,000 |
-| Rated at the tier asked for | 10,000 | 10,000 | 10,000 |
-| Seeds tried per case, average | 7.73 | 5.94 | 1.14 |
-| Seeds tried per case, worst | 78 | 55 | 5 |
-| Time per case, average | 1.4 ms | 5 ms | 5.3 ms |
-| Time per case, worst | 22 ms | 95 ms | 28 ms |
-| Clues in a case | 14.5 | 17.6 | 21.4 |
-| …of which the answer depends on | 4.6 | 7.2 | 7.3 |
+| | Easy | Medium | Hard | Impossible |
+|---|---:|---:|---:|---:|
+| Cases checked | 10,000 | 10,000 | 10,000 | 500 |
+| Exactly one answer, the true one | 10,000 | 10,000 | 10,000 | 500 |
+| Rated at the level asked for | 10,000 | 10,000 | 10,000 | 500 |
+| Seeds tried per case, average | 7.77 | 6.10 | 22.29 | 100.96 |
+| Seeds tried per case, worst | 92 | 83 | 279 | 674 |
+| Time per case, average | 2.7 ms | 7.3 ms | 139 ms | 1.9 s |
+| Time per case, worst | 111 ms | 76 ms | 1.8 s | 13.4 s |
+| Clues in a case | 14.4 | 16.9 | 21.3 | 25.7 |
+| …of which the answer depends on | 4.7 | 7.2 | 11.4 | 13.2 |
 
-The seeds-per-case row is the one I would watch. A minimal case comes out *hard* most of the time —
-it takes real luck for a pared-down clue set to leave a direct contradiction lying around — so easy
-and medium throw away about six seeds in seven. At a millisecond each that costs nothing, but it is
-the number that would move first if the generator got worse. Times are from one laptop and are
-there for scale, not as a benchmark.
+The seeds-per-case row is the one I would watch. Easy and medium throw away about six seeds in
+seven because a pared-down clue set rarely leaves a direct contradiction lying around. Hard and
+Impossible throw away far more, mostly for being too shallow: a case has to need 25 steps of
+reasoning, or 50, and most seeds give fewer. That is why the site does not search on the
+player's phone. `npm run precompute` finds every Hard and Impossible case through 2027 ahead of
+time, and the phone builds only the seed that works.
+
+Impossible seeds are also thrown away as *unrated*: 3,636 of the 50,480 tried. The exact solver
+found one answer, but the step-by-step reasoner could not reach it. It supposes that a suspect is
+innocent or guilty and follows that through, but it never supposes who the secret's thief is, so
+a case that only opens once the thief is guessed is beyond it. Those cases are dropped, so every
+Impossible case a player gets comes with an explanation they can follow. Without a secret, an
+unrated case would mean the two solvers disagree, and the run fails. Times are from one laptop
+and are there for scale, not as a benchmark.
 
 ## What the tests check
 
