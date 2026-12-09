@@ -342,7 +342,8 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
 
   const next = DIFFICULTIES.find((d) => {
     const other = getProgress(progress.date, d);
-    return d !== difficulty && (other === undefined || other.status === 'open');
+    const locked = d === 'impossible' && !impossibleOpen();
+    return d !== difficulty && !locked && (other === undefined || other.status === 'open');
   });
 
   const accused = progress.accused;
@@ -407,7 +408,7 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
           ) : (
             <>
               <p className="next">
-                {isToday ? 'That is today’s file closed. A new case at midnight UTC.' : 'All three closed for this date.'}
+                {isToday ? 'That is today’s file closed. A new case at midnight, India time.' : 'Every level is closed for this date.'}
               </p>
               <a className="button" href="#/archive">
                 Open the archive

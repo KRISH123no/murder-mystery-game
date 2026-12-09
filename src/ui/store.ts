@@ -49,7 +49,9 @@ function isProgress(value: unknown): value is Progress {
     book !== undefined &&
     book !== null &&
     typeof book.rooms === 'object' &&
+    book.rooms !== null &&
     typeof book.lies === 'object' &&
+    book.lies !== null &&
     Array.isArray(book.crossed)
   );
 }

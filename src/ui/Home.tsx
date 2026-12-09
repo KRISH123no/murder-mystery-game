@@ -18,7 +18,7 @@ export function Home() {
           {longDate(today)} · Case No. {number}
         </p>
         <h1>A new murder every morning.</h1>
-        <p className="strap">Three files. One liar. Find the killer, the room and the weapon.</p>
+        <p className="strap">Three files. One killer. Find the killer, the room and the weapon.</p>
       </section>
 
       <section className="card today">

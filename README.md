@@ -243,7 +243,7 @@ npm run case -- 42 hard      # print one case and its solution in the terminal
 | `src/engine/solver.ts` | the exact solver |
 | `src/engine/difficulty.ts` | the reasoning solver, the tiers, and the explained solution |
 | `src/engine/generator.ts` | truth, pool, add, minimise, fill out |
-| `src/engine/setting.ts` | the house, the cast, the weapons — one per date, shared by all three tiers |
+| `src/engine/setting.ts` | the house, the cast, the weapons — one per date, shared by all four levels |
 | `src/engine/render.ts` | clues and deductions into sentences |
 | `src/engine/daily.ts` | date to seed, date to case number |
 | `src/data/` | names, rooms and doors, weapons, sentence templates |

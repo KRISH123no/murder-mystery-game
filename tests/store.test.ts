@@ -42,6 +42,8 @@ describe('saved progress', () => {
         c: { ...good, notebook: null },
         d: { ...good, difficulty: 'nightmare' },
         e: 'not even an object',
+        f: { ...good, notebook: { rooms: null, lies: {}, crossed: [] } },
+        g: { ...good, notebook: { rooms: {}, lies: null, crossed: [] } },
       }),
     );
     const store = await import('../src/ui/store');
