@@ -53,7 +53,7 @@ microseconds.
 
 I did not trust that argument on its own, so there is a third solver in the tests that does it the
 slow way — builds every night that could possibly have happened in a small house and asks of each
-whether the clues allow it. The fast one gives the same answers on 300 random clue sets with lies
+whether the clues allow it. The fast one gives the same answers on 600 random clue sets with lies
 planted in them. Breaking the fast one on purpose, three different ways, fails that test every
 time.
 
@@ -88,9 +88,10 @@ whose chain is shortest. And each supposition is told as one line — "Could Lee
 of the four hours open to her leads to a contradiction" — with its working folded underneath, the
 paper's nested explanations. An Impossible case of 54 steps reads as about thirty lines.
 
-With suppositions allowed, this second solver is as strong as the first. It has to be: the
-generator throws a case away if the two disagree. Over the run below it rated 139,476 clue sets
-the exact solver had already called unique, and closed every one of them with the same answer.
+On Easy, Medium and Hard this second solver is as strong as the first. Over the run below it was
+given 343,535 clue sets the exact solver had already called unique, and solved every one. On
+Impossible it is not: the secret leaves it stuck on some, as the numbers below say, and the
+generator throws those away.
 
 ## Story from the papers, logic from this repo
 
