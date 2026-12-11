@@ -4,7 +4,7 @@
 // as the tab is open.
 
 import { useSyncExternalStore } from 'react';
-import { addDays, isDate } from '../engine/daily';
+import { addDays, EPOCH, isDate, today as todayIST } from '../engine/daily';
 import { DIFFICULTIES, SIZES, type Answer, type Difficulty } from '../engine/model';
 
 const KEY = 'casefile:v1';
@@ -52,6 +52,7 @@ function isProgress(p: unknown): p is Progress {
   return (
     typeof p.date === 'string' &&
     isDate(p.date) &&
+    p.date >= EPOCH &&
     (p.status === 'open' || p.status === 'solved' || p.status === 'failed') &&
     Number.isFinite(p.elapsed) &&
     (p.elapsed as number) >= 0 &&
@@ -157,8 +158,13 @@ export function emptyNotebook(): Notebook {
   return { rooms: {}, lies: {}, crossed: [] };
 }
 
+/**
+ * Every case so far. One dated in the future is left out but not deleted: it may
+ * be made up, or it may be a real one saved before a wrong clock was put right.
+ */
 export function allProgress(): Progress[] {
-  return Object.values(load());
+  const now = todayIST();
+  return Object.values(load()).filter((p) => p.date <= now);
 }
 
 /** Re-render whenever anything is saved. */

@@ -116,4 +116,28 @@ describe('saved progress', () => {
       }
     }
   });
+
+  it('does not count days that never happened', async () => {
+    const days = ['2026-01-01', '2025-12-31', '1999-01-01', '2026-02-31', '9999-12-31'];
+    const made = days.map((date) => [`${date}:medium`, { ...good, date, playedOn: date }]);
+    const data = withStorage(JSON.stringify(Object.fromEntries(made)));
+    const store = await import('../src/ui/store');
+    expect(store.allProgress().map((p) => p.date)).toEqual(['2026-01-01']);
+    expect(store.totals().solved).toBe(1);
+    // A wrong clock must not cost anyone a real case.
+    store.putProgress({ ...good, difficulty: 'easy' } as never);
+    expect(Object.keys(JSON.parse(data.get('casefile:v1')!))).toContain('9999-12-31:medium');
+  });
+
+  it('cannot be given a streak longer than there have been cases', async () => {
+    const { addDays, caseNumber, today } = await import('../src/engine/daily');
+    const now = today();
+    const fake = Array.from({ length: caseNumber(now) + 999 }, (_, i) => {
+      const date = addDays(now, -i);
+      return [`${date}:medium`, { ...good, date, playedOn: date }];
+    });
+    withStorage(JSON.stringify(Object.fromEntries(fake)));
+    const store = await import('../src/ui/store');
+    expect(store.streak(now)).toBe(caseNumber(now));
+  });
 });
