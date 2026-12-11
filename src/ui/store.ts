@@ -5,7 +5,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { addDays, isDate } from '../engine/daily';
-import { DIFFICULTIES, type Answer, type Difficulty } from '../engine/model';
+import { DIFFICULTIES, SIZES, type Answer, type Difficulty } from '../engine/model';
 
 const KEY = 'casefile:v1';
 
@@ -36,37 +36,34 @@ let saved: Saved | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
-/** Small whole numbers only; more than any house has of anything. */
-const isIndex = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 100;
+const isIndex = (n: unknown, below: number): boolean =>
+  Number.isInteger(n) && (n as number) >= 0 && (n as number) < below;
 
-function isAnswer(value: unknown): boolean {
-  if (value === null || typeof value !== 'object') return false;
-  const a = value as Record<string, unknown>;
-  return isIndex(a.killer) && isIndex(a.room) && isIndex(a.weapon);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
 }
 
-function isProgress(value: unknown): value is Progress {
-  if (value === null || typeof value !== 'object') return false;
-  const p = value as Record<string, unknown>;
-  const book = p.notebook as Record<string, unknown> | undefined;
+/** Whether a saved record is one the game could have written, for that case. */
+function isProgress(p: unknown): p is Progress {
+  if (!isRecord(p) || !DIFFICULTIES.includes(p.difficulty as Difficulty)) return false;
+  const { suspects, rooms, weapons } = SIZES[p.difficulty as Difficulty];
+  const { accused, notebook: book } = p;
+  if (!isRecord(book) || !isRecord(book.rooms) || !isRecord(book.lies)) return false;
   return (
     typeof p.date === 'string' &&
     isDate(p.date) &&
-    (p.accused === undefined || isAnswer(p.accused)) &&
-    (p.playedOn === undefined || (typeof p.playedOn === 'string' && isDate(p.playedOn))) &&
-    DIFFICULTIES.includes(p.difficulty as Difficulty) &&
     (p.status === 'open' || p.status === 'solved' || p.status === 'failed') &&
-    typeof p.elapsed === 'number' &&
     Number.isFinite(p.elapsed) &&
-    book !== undefined &&
-    book !== null &&
-    typeof book.rooms === 'object' &&
-    book.rooms !== null &&
-    typeof book.lies === 'object' &&
-    book.lies !== null &&
-    Object.values(book.rooms as object).every(isIndex) &&
+    (p.elapsed as number) >= 0 &&
+    (p.playedOn === undefined || (typeof p.playedOn === 'string' && isDate(p.playedOn))) &&
+    (accused === undefined ||
+      (isRecord(accused) &&
+        isIndex(accused.killer, suspects) &&
+        isIndex(accused.room, rooms) &&
+        isIndex(accused.weapon, weapons))) &&
+    Object.values(book.rooms).every((room) => isIndex(room, rooms)) &&
     Array.isArray(book.crossed) &&
-    book.crossed.every(isIndex)
+    book.crossed.every((suspect) => isIndex(suspect, suspects))
   );
 }
 

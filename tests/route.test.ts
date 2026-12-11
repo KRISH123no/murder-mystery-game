@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hasHappened } from '../src/engine/daily';
 import { parse } from '../src/ui/route';
 
 const at = (hash: string) => parse(hash, '2026-12-11');
@@ -16,9 +17,6 @@ describe('links', () => {
   it('sends a hostile or nonsense link home instead of crashing on it', () => {
     for (const hash of [
       '#/case/1e300/easy',
-      '#/case/-5/easy',
-      '#/case/3000000/hard',
-      '#/case/999999/hard',
       '#/case/Infinity/easy',
       '#/case/0x10/easy',
       '#/case/345/__proto__',
@@ -28,6 +26,15 @@ describe('links', () => {
     ]) {
       expect(at(hash), hash.slice(0, 40)).toEqual(home);
     }
+  });
+
+  it('sends a number that is no case to the page that says so', () => {
+    for (const number of [-1, 0, 346, 3000000, 999999999]) {
+      expect(at(`#/case/${number}/easy`)).toEqual({ page: 'case', number, difficulty: 'easy' });
+      expect(hasHappened(number, '2026-12-11'), `${number}`).toBe(false);
+    }
+    for (const number of [1, 344, 345]) expect(hasHappened(number, '2026-12-11'), `${number}`).toBe(true);
+    for (const number of [NaN, Infinity, 1.5, 1e300]) expect(hasHappened(number, '2026-12-11')).toBe(false);
   });
 
   it('ignores a month that does not exist or has no cases', () => {

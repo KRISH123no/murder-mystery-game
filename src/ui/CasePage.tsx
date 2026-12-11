@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { caseNumber, dateOfCase, today as todayIST } from '../engine/daily';
+import { caseNumber, dateOfCase, hasHappened, today as todayIST } from '../engine/daily';
 import type { Case } from '../engine/generator';
 import { DIFFICULTIES, type Answer, type Difficulty } from '../engine/model';
 import { getCase } from './cases';
@@ -23,9 +23,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function CasePage({ number, difficulty }: { number: number; difficulty: Difficulty }) {
   useSaved();
   const today = todayIST();
-  const real = number >= 1 && number <= caseNumber(today);
-  const date = real ? dateOfCase(number) : '';
-  if (!real) {
+  // Before a date is made: a huge number has no date.
+  if (!hasHappened(number, today)) {
     return (
       <main className="prose">
         <h1>No such case yet</h1>
@@ -38,6 +37,7 @@ export function CasePage({ number, difficulty }: { number: number; difficulty: D
       </main>
     );
   }
+  const date = dateOfCase(number);
   if (difficulty === 'impossible' && !impossibleOpen()) {
     return (
       <main className="prose">

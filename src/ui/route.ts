@@ -1,4 +1,4 @@
-import { caseNumber, EPOCH, today } from '../engine/daily';
+import { EPOCH, today } from '../engine/daily';
 import { DIFFICULTIES, type Difficulty } from '../engine/model';
 
 export type Route =
@@ -16,10 +16,10 @@ export type Route =
 export function parse(hash: string, now: string = today()): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'case') {
-    const number = /^\d{1,6}$/.test(parts[1] ?? '') ? Number(parts[1]) : 0;
+    const number = /^-?\d{1,15}$/.test(parts[1] ?? '') ? Number(parts[1]) : null;
     const difficulty = parts[2] as Difficulty;
-    // A case that has not happened yet still goes through: its page says so.
-    if (number >= 1 && number <= caseNumber(now) + 10_000 && DIFFICULTIES.includes(difficulty)) {
+    // A case that does not exist still goes through: its page says so.
+    if (number !== null && DIFFICULTIES.includes(difficulty)) {
       return { page: 'case', number, difficulty };
     }
   }

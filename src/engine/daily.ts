@@ -36,6 +36,14 @@ export function caseNumber(date: string): number {
   return toDays(date) - toDays(EPOCH) + 1;
 }
 
+/**
+ * Whether a case number has come round yet. Compared as a number, before any
+ * date is made from it: a huge one has no date, and asking for it throws.
+ */
+export function hasHappened(number: number, now: string = today()): boolean {
+  return Number.isInteger(number) && number >= 1 && number <= caseNumber(now);
+}
+
 export function dateOfCase(number: number): string {
   return new Date((toDays(EPOCH) + number - 1) * DAY).toISOString().slice(0, 10);
 }

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DIFFICULTIES, type Difficulty } from '../src/engine/model';
+import { SIZES } from '../src/engine/model';
 
 // The store reads localStorage once, on first use, so each test loads a fresh copy.
 function withStorage(contents: string | null) {
@@ -93,5 +95,25 @@ describe('saved progress', () => {
     store.putProgress({ ...open, elapsed: 130 } as never);
     expect(JSON.parse(data.get('casefile:v1')!)['2026-11-14:medium'].status).toBe('solved');
     expect(store.getProgress('2026-11-14', 'medium')?.status).toBe('solved');
+  });
+
+  it('keeps an accusation only if that case has such a suspect, room and weapon', async () => {
+    const kept = async (difficulty: Difficulty, accused: unknown) => {
+      vi.resetModules();
+      withStorage(JSON.stringify({ [`2026-11-14:${difficulty}`]: { ...good, difficulty, status: 'failed', accused } }));
+      const store = await import('../src/ui/store');
+      return store.allProgress().length === 1;
+    };
+    for (const difficulty of DIFFICULTIES) {
+      const { suspects, rooms, weapons } = SIZES[difficulty];
+      const last = { killer: suspects - 1, room: rooms - 1, weapon: weapons - 1 };
+      expect(await kept(difficulty, last)).toBe(true);
+      expect(await kept(difficulty, { ...last, killer: suspects })).toBe(false);
+      expect(await kept(difficulty, { ...last, room: rooms })).toBe(false);
+      expect(await kept(difficulty, { ...last, weapon: weapons })).toBe(false);
+      for (const bad of [null, 'Meera', [], {}, { ...last, killer: -1 }, { ...last, room: 0.5 }, { ...last, weapon: '0' }]) {
+        expect(await kept(difficulty, bad), JSON.stringify(bad)).toBe(false);
+      }
+    }
   });
 });
