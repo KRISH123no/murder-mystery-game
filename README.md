@@ -268,4 +268,5 @@ tests and the scripts. It never calls `Math.random`.
 
 ## Licence
 
-MIT.
+Copyright © 2026 Krish Saxena. All rights reserved. Play it as much as you like; please do not copy
+or republish the code.
