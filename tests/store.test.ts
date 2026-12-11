@@ -43,6 +43,11 @@ describe('saved progress', () => {
         d: { ...good, difficulty: 'nightmare' },
         e: 'not even an object',
         f: { ...good, notebook: { rooms: null, lies: {}, crossed: [] } },
+        '2026-11-15:hard': { ...good, date: '2026-11-15', difficulty: 'hard', status: 'failed', accused: null },
+        '2026-11-16:hard': { ...good, date: '2026-11-16', difficulty: 'hard', accused: { killer: 1e9, room: 0, weapon: 0 } },
+        '9999-99-99:easy': { ...good, date: '9999-99-99', difficulty: 'easy' },
+        '2026-11-17:easy': { ...good, date: '2026-11-17', difficulty: 'easy', notebook: { rooms: { '0:0': 500 }, lies: {}, crossed: [] } },
+        '2026-11-18:easy': good,
         g: { ...good, notebook: { rooms: {}, lies: null, crossed: [] } },
       }),
     );

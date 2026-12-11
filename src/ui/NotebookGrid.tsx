@@ -83,10 +83,10 @@ export function NotebookGrid({
                         className={`cell${lie ? ' lie' : ''}${active ? ' active' : ''}`}
                         onClick={() => setOpen(active ? null : { suspect: s, slot: t })}
                         aria-label={`${suspect.name} at ${hourLabel(hour)}: ${
-                          room === undefined ? 'unknown' : setting.rooms[room]!.name
+                          room === undefined ? 'unknown' : (setting.rooms[room]?.name ?? '?')
                         }${lie ? ', marked as a lie' : ''}`}
                       >
-                        {room === undefined ? '?' : capital(setting.rooms[room]!.name)}
+                        {room === undefined ? '?' : capital((setting.rooms[room]?.name ?? '?'))}
                         {lie && ' ✗'}
                       </button>
                     </td>

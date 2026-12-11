@@ -1,37 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { DIFFICULTIES, type Difficulty } from '../engine/model';
 import { Archive } from './Archive';
 import { CasePage } from './CasePage';
 import { Home } from './Home';
 import { HowToPlay } from './HowToPlay';
+import { parse, type Route } from './route';
 import { Stats } from './Stats';
-
-type Route =
-  | { page: 'home' }
-  | { page: 'case'; number: number; difficulty: Difficulty }
-  | { page: 'archive'; month: string | null }
-  | { page: 'how' }
-  | { page: 'stats' };
 
 // Hash routes, so the site is a single static file wherever it is hosted and
 // a refresh on any page still finds it.
-function parse(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'case') {
-    const number = Number(parts[1]);
-    const difficulty = parts[2] as Difficulty;
-    if (Number.isInteger(number) && DIFFICULTIES.includes(difficulty)) {
-      return { page: 'case', number, difficulty };
-    }
-  }
-  if (parts[0] === 'archive') {
-    return { page: 'archive', month: /^\d{4}-\d{2}$/.test(parts[1] ?? '') ? parts[1]! : null };
-  }
-  if (parts[0] === 'how') return { page: 'how' };
-  if (parts[0] === 'stats') return { page: 'stats' };
-  return { page: 'home' };
-}
-
 export function App() {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash));
   useEffect(() => {

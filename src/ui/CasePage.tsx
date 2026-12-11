@@ -23,8 +23,9 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export function CasePage({ number, difficulty }: { number: number; difficulty: Difficulty }) {
   useSaved();
   const today = todayIST();
-  const date = number >= 1 ? dateOfCase(number) : '';
-  if (number < 1 || date > today) {
+  const real = number >= 1 && number <= caseNumber(today);
+  const date = real ? dateOfCase(number) : '';
+  if (!real) {
     return (
       <main className="prose">
         <h1>No such case yet</h1>
@@ -359,8 +360,8 @@ function Result({ file, progress, number }: { file: Case; progress: Progress; nu
       </p>
       {!solved && accused !== undefined && (
         <p className="strap">
-          You accused {setting.suspects[accused.killer]!.name}, in the {setting.rooms[accused.room]!.name},
-          with the {setting.weapons[accused.weapon]!.name}.
+          You accused {setting.suspects[accused.killer]?.name ?? 'someone'}, in the {setting.rooms[accused.room]?.name ?? 'house'},
+          with the {setting.weapons[accused.weapon]?.name ?? 'weapon'}.
         </p>
       )}
 

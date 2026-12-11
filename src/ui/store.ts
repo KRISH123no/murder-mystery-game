@@ -4,7 +4,7 @@
 // as the tab is open.
 
 import { useSyncExternalStore } from 'react';
-import { addDays } from '../engine/daily';
+import { addDays, isDate } from '../engine/daily';
 import { DIFFICULTIES, type Answer, type Difficulty } from '../engine/model';
 
 const KEY = 'casefile:v1';
@@ -36,12 +36,24 @@ let saved: Saved | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
+/** Small whole numbers only; more than any house has of anything. */
+const isIndex = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0 && (n as number) < 100;
+
+function isAnswer(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  const a = value as Record<string, unknown>;
+  return isIndex(a.killer) && isIndex(a.room) && isIndex(a.weapon);
+}
+
 function isProgress(value: unknown): value is Progress {
   if (value === null || typeof value !== 'object') return false;
   const p = value as Record<string, unknown>;
   const book = p.notebook as Record<string, unknown> | undefined;
   return (
     typeof p.date === 'string' &&
+    isDate(p.date) &&
+    (p.accused === undefined || isAnswer(p.accused)) &&
+    (p.playedOn === undefined || (typeof p.playedOn === 'string' && isDate(p.playedOn))) &&
     DIFFICULTIES.includes(p.difficulty as Difficulty) &&
     (p.status === 'open' || p.status === 'solved' || p.status === 'failed') &&
     typeof p.elapsed === 'number' &&
@@ -52,7 +64,9 @@ function isProgress(value: unknown): value is Progress {
     book.rooms !== null &&
     typeof book.lies === 'object' &&
     book.lies !== null &&
-    Array.isArray(book.crossed)
+    Object.values(book.rooms as object).every(isIndex) &&
+    Array.isArray(book.crossed) &&
+    book.crossed.every(isIndex)
   );
 }
 
@@ -79,7 +93,7 @@ function read(): Saved | null {
       // a record is only kept if it has the shape the game relies on. Anything
       // else is dropped rather than allowed to crash a page later.
       for (const [key, value] of Object.entries(parsed)) {
-        if (isProgress(value)) fresh[key] = value;
+        if (isProgress(value) && key === keyOf(value.date, value.difficulty)) fresh[key] = value;
       }
     }
     return fresh;
