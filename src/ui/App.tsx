@@ -54,6 +54,8 @@ export function Folder() {
   return (
     <svg className="folder" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 6.5h6.5l2 2.5H21v10.5H3z" />
+      <circle className="glass" cx="11.2" cy="13.8" r="2.7" />
+      <path className="glass" d="M13.2 15.8l2.6 2.6" />
     </svg>
   );
 }
